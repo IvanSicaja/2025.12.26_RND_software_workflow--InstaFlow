@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import (
     QMessageBox, QSpacerItem, QSizePolicy, QScrollArea, QCheckBox,
     QGraphicsView, QGraphicsScene, QGraphicsPixmapItem
 )
-from PyQt6.QtGui import QPixmap, QIcon, QImage, QTransform, QPainter
+from PyQt6.QtGui import QPixmap, QIcon, QImage, QTransform, QPainter, QColor, QPalette
 from PyQt6.QtCore import Qt, QSettings, QTimer, QRectF
 import rawpy          # pip install rawpy
 import numpy as np    # pip install numpy
@@ -228,7 +228,7 @@ class ZoomPanGraphicsView(QGraphicsView):
         self.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
 
         # Visual style matching the old QLabel
-        self.setStyleSheet('background-color: #222; border: 2px solid #444;')
+        self.setStyleSheet('background-color: #12151a; border: 2px solid #2a3040;')
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
 
@@ -260,6 +260,9 @@ class ZoomPanGraphicsView(QGraphicsView):
         """Rotate the preview by the given degrees (cumulative). Never saves to file."""
         self._rotation = (self._rotation + degrees) % 360
         self.rotate(degrees)
+        # Always fit the (now rotated) image inside the viewport
+        if self._pixmap_item is not None:
+            self.fitInView(self._pixmap_item, Qt.AspectRatioMode.KeepAspectRatio)
 
     def clear(self):
         self._scene.clear()
@@ -301,30 +304,30 @@ class ImageSorterApp(QMainWindow):
     # ── Colour palette ──────────────────────────────────────────────
     # Colour palette used throughout the UI.
     THEME = {
-        'left_bg': '#f8f8f8',
-        'left_text': '#444',
-        'left_desc': '#666',
-        'left_input_bg': '#fff',
-        'left_input_border': '#ccc',
-        'left_input_text': '#222',
-        'left_input_disabled_bg': '#efefef',
-        'left_input_disabled_text': '#555',
-        'btn_bg': 'white',
-        'btn_border': '#aaa',
-        'btn_text': '#333',
-        'btn_hover_bg': '#f8f8f8',
-        'source_bar_bg': '#2b2b2b',
-        'preview_bg': '#222',
-        'preview_border': '#444',
-        'thumb_bg': '#444',
-        'thumb_border': '#555',
-        'bar1_bg': '#1e1e1e',
-        'bar2_bg': '#2b2b2b',
-        'bar_text': '#ccc',
-        'bar_prefix': '#666',
-        'legend_icon_bg': '#f8f8f8',
-        'legend_icon_border': '#bbb',
-        'legend_text': '#555',
+        'left_bg': '#1b1e27',
+        'left_text': '#e0e4ea',
+        'left_desc': '#9ca3b0',
+        'left_input_bg': '#2a2e3a',
+        'left_input_border': '#4a5068',
+        'left_input_text': '#e0e4ea',
+        'left_input_disabled_bg': '#222633',
+        'left_input_disabled_text': '#7a8294',
+        'btn_bg': '#2a2e3a',
+        'btn_border': '#4a5068',
+        'btn_text': '#e0e4ea',
+        'btn_hover_bg': '#353a4a',
+        'source_bar_bg': '#141720',
+        'preview_bg': '#12151a',
+        'preview_border': '#2a3040',
+        'thumb_bg': '#1e2230',
+        'thumb_border': '#2a3040',
+        'bar1_bg': '#111318',
+        'bar2_bg': '#141720',
+        'bar_text': '#a0a8b4',
+        'bar_prefix': '#5a6270',
+        'legend_icon_bg': '#2a2e3a',
+        'legend_icon_border': '#4a5068',
+        'legend_text': '#9ca3b0',
     }
 
     def __init__(self):
@@ -343,6 +346,21 @@ class ImageSorterApp(QMainWindow):
         self._loaded_subfolder_names: set[str] = set()  # names as of last "Load Existing Subfolders"
         self.settings = QSettings('ImageSorterApp', 'Settings')
         self._build_ui()
+        # Dark mode: set palette so ALL widgets default to dark background
+        dark_palette = self.palette()
+        dark_palette.setColor(dark_palette.ColorRole.Window, QColor('#1b1e27'))
+        dark_palette.setColor(dark_palette.ColorRole.Base, QColor('#222633'))
+        dark_palette.setColor(dark_palette.ColorRole.AlternateBase, QColor('#2a2e3a'))
+        dark_palette.setColor(dark_palette.ColorRole.WindowText, QColor('#e0e4ea'))
+        dark_palette.setColor(dark_palette.ColorRole.Text, QColor('#e0e4ea'))
+        dark_palette.setColor(dark_palette.ColorRole.Button, QColor('#2a2e3a'))
+        dark_palette.setColor(dark_palette.ColorRole.ButtonText, QColor('#e0e4ea'))
+        dark_palette.setColor(dark_palette.ColorRole.ToolTipBase, QColor('#2a2e3a'))
+        dark_palette.setColor(dark_palette.ColorRole.ToolTipText, QColor('#e0e4ea'))
+        dark_palette.setColor(dark_palette.ColorRole.PlaceholderText, QColor('#7a8294'))
+        dark_palette.setColor(dark_palette.ColorRole.Highlight, QColor('#3b82f6'))
+        dark_palette.setColor(dark_palette.ColorRole.HighlightedText, QColor('#ffffff'))
+        self.setPalette(dark_palette)
         self._apply_theme()
         self.update_mode_button_style()
 
@@ -358,9 +376,10 @@ class ImageSorterApp(QMainWindow):
         self._left_scroll.setWidgetResizable(True)
         self._left_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._left_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        self._left_scroll.setStyleSheet('QScrollArea { background-color: #f8f8f8; border: none; }')
+        self._left_scroll.setStyleSheet('QScrollArea { background-color: #1b1e27; border: none; }')
 
         left_content = QWidget()
+        left_content.setAutoFillBackground(True)
         left_content.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         left_content.mousePressEvent = lambda e: self.centralWidget().setFocus()
         left_panel = QVBoxLayout(left_content)
@@ -370,7 +389,7 @@ class ImageSorterApp(QMainWindow):
 
         # 1. Select folder
         lbl1 = QLabel('1. Select the folder containing images to sort:')
-        lbl1.setStyleSheet('QLabel { color: #444; font-size: 10pt; }')
+        lbl1.setStyleSheet('QLabel { color: #e0e4ea; font-size: 10pt; }')
         lbl1.setWordWrap(True)
         left_panel.addWidget(lbl1)
 
@@ -379,22 +398,22 @@ class ImageSorterApp(QMainWindow):
         self.open_btn.setFixedHeight(32)
         self.open_btn.setStyleSheet("""
             QPushButton {
-                background-color: white; font-weight: bold; padding: 4px;
-                border: 2px solid #aaa; border-radius: 6px;
+                background-color: #2a2e3a; font-weight: bold; padding: 4px;
+                border: 2px solid #4a5068; border-radius: 6px; color: #e0e4ea;
             }
-            QPushButton:hover { background-color: #f8f8f8; }
+            QPushButton:hover { background-color: #353a4a; }
         """)
         self.open_btn.clicked.connect(self.open_folder)
         left_panel.addWidget(self.open_btn)
 
         # 2. Navigation instructions
         lbl_nav = QLabel('2. Navigate preview images with \u2190 \u2192 arrow keys')
-        lbl_nav.setStyleSheet('QLabel { color: #444; font-size: 10pt; }')
+        lbl_nav.setStyleSheet('QLabel { color: #e0e4ea; font-size: 10pt; }')
         left_panel.addWidget(lbl_nav)
 
         # 3. Mode selection
         lbl_mode = QLabel('3. Choose operation mode:')
-        lbl_mode.setStyleSheet('QLabel { color: #444; font-size: 10pt; }')
+        lbl_mode.setStyleSheet('QLabel { color: #e0e4ea; font-size: 10pt; }')
         left_panel.addWidget(lbl_mode)
 
         # FIX 1+2: indented to align with "Choose operation mode:" text start; bullet points
@@ -402,7 +421,7 @@ class ImageSorterApp(QMainWindow):
             '\u2022  COPY:  duplicates image to target folder\n'
             '\u2022  MOVE: removes image from source folder'
         )
-        mode_desc.setStyleSheet('QLabel { color: #666; font-size: 9pt; margin-left: 20px; }')
+        mode_desc.setStyleSheet('QLabel { color: #9ca3b0; font-size: 9pt; margin-left: 20px; }')
         mode_desc.setWordWrap(False)
         left_panel.addWidget(mode_desc)
 
@@ -415,7 +434,7 @@ class ImageSorterApp(QMainWindow):
 
         # 4. Setup sorting destination folders
         lbl_folders = QLabel('4. Setup sorting target folders (folders where images\n    will be copied or moved)')
-        lbl_folders.setStyleSheet('QLabel { color: #444; font-size: 10pt; }')
+        lbl_folders.setStyleSheet('QLabel { color: #e0e4ea; font-size: 10pt; }')
         lbl_folders.setWordWrap(False)
         left_panel.addWidget(lbl_folders)
 
@@ -426,22 +445,22 @@ class ImageSorterApp(QMainWindow):
             '    sort the previewed image into the corresponding\n'
             '    subfolder.'
         )
-        lbl_key_instr.setStyleSheet('QLabel { color: #666; font-size: 9pt; margin-left: 20px; }')
+        lbl_key_instr.setStyleSheet('QLabel { color: #9ca3b0; font-size: 9pt; margin-left: 20px; }')
         lbl_key_instr.setWordWrap(False)
         left_panel.addWidget(lbl_key_instr)
 
         # FIX 1: "Sorting destination:" indented to align with step 4 header text
         lbl_target_header = QLabel('Sorting destination:')
-        lbl_target_header.setStyleSheet('QLabel { color: #444; font-size: 10pt; margin-left: 20px; }')
+        lbl_target_header.setStyleSheet('QLabel { color: #e0e4ea; font-size: 10pt; margin-left: 20px; }')
         left_panel.addWidget(lbl_target_header)
 
         # FIX 1+2: indented + bullet points
         lbl_checkbox_on = QLabel('\u2022  Checked \u2014 target folder is the same as Step 1.')
-        lbl_checkbox_on.setStyleSheet('QLabel { color: #666; font-size: 9pt; margin-left: 26px; }')
+        lbl_checkbox_on.setStyleSheet('QLabel { color: #9ca3b0; font-size: 9pt; margin-left: 26px; }')
         left_panel.addWidget(lbl_checkbox_on)
 
         lbl_checkbox_off = QLabel('\u2022  Unchecked \u2014 choose any custom target folder.')
-        lbl_checkbox_off.setStyleSheet('QLabel { color: #666; font-size: 9pt; margin-left: 26px; }')
+        lbl_checkbox_off.setStyleSheet('QLabel { color: #9ca3b0; font-size: 9pt; margin-left: 26px; }')
         left_panel.addWidget(lbl_checkbox_off)
 
         # Checkbox row — sits directly below its explanations
@@ -450,7 +469,7 @@ class ImageSorterApp(QMainWindow):
         self.use_source_checkbox.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.use_source_checkbox.setStyleSheet("""
             QCheckBox {
-                color: #111;
+                color: #e0e4ea;
                 font-weight: bold;
                 font-size: 9.5pt;
                 spacing: 6px;
@@ -473,9 +492,9 @@ class ImageSorterApp(QMainWindow):
             QLineEdit {
                 padding: 5px;
                 border-radius: 6px;
-                border: 2px solid #ccc;
-                background-color: #efefef;
-                color: #555;
+                border: 2px solid #4a5068;
+                background-color: #222633;
+                color: #7a8294;
                 font-size: 9pt;
             }
         """)
@@ -490,15 +509,16 @@ class ImageSorterApp(QMainWindow):
         self.select_target_btn.setEnabled(False)
         self.select_target_btn.setStyleSheet("""
             QPushButton {
-                background-color: white;
+                background-color: #2a2e3a;
                 font-weight: bold;
                 font-size: 11pt;
-                border: 2px solid #aaa;
+                border: 2px solid #4a5068;
                 border-radius: 8px;
                 padding: 2px;
+                color: #e0e4ea;
             }
-            QPushButton:hover:enabled { background-color: #f0f0f0; }
-            QPushButton:disabled { background-color: #e8e8e8; color: #bbb; border-color: #ccc; }
+            QPushButton:hover:enabled { background-color: #353a4a; }
+            QPushButton:disabled { background-color: #222633; color: #7a8294; border-color: #4a5068; }
         """)
         self.select_target_btn.clicked.connect(self.select_target_folder)
         target_row.addWidget(self.select_target_btn)
@@ -507,12 +527,13 @@ class ImageSorterApp(QMainWindow):
 
         # Icon legend with bordered icon boxes for perfect alignment
         ICON_BOX = (
-            'QLabel { color: #555; font-size: 9pt; border: 1px solid #bbb; '
-            'border-radius: 3px; background: #f8f8f8; padding: 1px; }'
+            'QLabel { color: #9ca3b0; font-size: 9pt; border: 1px solid #4a5068; '
+            'border-radius: 3px; background: #2a2e3a; padding: 1px; }'
         )
-        LEGEND_TEXT = 'QLabel { color: #555; font-size: 9pt; }'
+        LEGEND_TEXT = 'QLabel { color: #9ca3b0; font-size: 9pt; }'
 
         legend_widget = QWidget()
+        legend_widget.setAutoFillBackground(True)
         legend_layout = QVBoxLayout(legend_widget)
         legend_layout.setContentsMargins(6, 2, 0, 2)
         legend_layout.setSpacing(2)
@@ -540,7 +561,7 @@ class ImageSorterApp(QMainWindow):
             '    subfolder names from the target folder.\n'
             '\u2022  Press "Create Folders" to create folders you typed.'
         )
-        lbl_load_desc.setStyleSheet('QLabel { color: #666; font-size: 9pt; margin-left: 6px; }')
+        lbl_load_desc.setStyleSheet('QLabel { color: #9ca3b0; font-size: 9pt; margin-left: 6px; }')
         lbl_load_desc.setWordWrap(False)
         left_panel.addWidget(lbl_load_desc)
 
@@ -549,16 +570,17 @@ class ImageSorterApp(QMainWindow):
         self.load_folders_btn.setFixedHeight(32)
         self.load_folders_btn.setStyleSheet("""
             QPushButton {
-                background-color: white; font-weight: bold; padding: 4px;
-                border: 2px solid #aaa; border-radius: 6px;
+                background-color: #2a2e3a; font-weight: bold; padding: 4px;
+                border: 2px solid #4a5068; border-radius: 6px; color: #e0e4ea;
             }
-            QPushButton:hover { background-color: #f8f8f8; }
+            QPushButton:hover { background-color: #353a4a; }
         """)
         self.load_folders_btn.clicked.connect(self.load_existing_subfolders)
         left_panel.addWidget(self.load_folders_btn)
 
         # Column headers above the key-folder rows
         col_header = QWidget()
+        col_header.setAutoFillBackground(True)
         col_header_layout = QHBoxLayout(col_header)
         col_header_layout.setContentsMargins(0, 2, 0, 0)
         col_header_layout.setSpacing(3)
@@ -566,13 +588,13 @@ class ImageSorterApp(QMainWindow):
         lbl_col_key = QLabel('Key')
         lbl_col_key.setFixedWidth(28)
         lbl_col_key.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        lbl_col_key.setStyleSheet('color: #888; font-size: 8pt; font-weight: bold;')
+        lbl_col_key.setStyleSheet('color: #7a8294; font-size: 8pt; font-weight: bold;')
         col_header_layout.addWidget(lbl_col_key)
 
         col_header_layout.addSpacing(55)
 
         lbl_col_folder = QLabel('Subfolder name')
-        lbl_col_folder.setStyleSheet('color: #888; font-size: 8pt; font-weight: bold;')
+        lbl_col_folder.setStyleSheet('color: #7a8294; font-size: 8pt; font-weight: bold;')
         col_header_layout.addWidget(lbl_col_folder, 1)
 
         left_panel.addWidget(col_header)
@@ -589,6 +611,7 @@ class ImageSorterApp(QMainWindow):
         self.folder_rows_widgets = []
 
         self.folder_rows_container = QWidget()
+        self.folder_rows_container.setAutoFillBackground(True)
         self.folder_rows_layout = QVBoxLayout(self.folder_rows_container)
         self.folder_rows_layout.setContentsMargins(0, 0, 0, 0)
         self.folder_rows_layout.setSpacing(4)
@@ -603,11 +626,11 @@ class ImageSorterApp(QMainWindow):
         self.add_row_btn.setFixedHeight(30)
         self.add_row_btn.setStyleSheet("""
             QPushButton {
-                background-color: white; font-size: 9.5pt;
-                border: 2px dashed #aaa; border-radius: 6px;
-                padding: 2px; color: #555;
+                background-color: #2a2e3a; font-size: 9.5pt;
+                border: 2px dashed #4a5068; border-radius: 6px;
+                padding: 2px; color: #9ca3b0;
             }
-            QPushButton:hover { background-color: #f0f0f0; border-color: #888; }
+            QPushButton:hover { background-color: #353a4a; border-color: #5a6278; }
         """)
         self.add_row_btn.clicked.connect(self._on_add_row)
         left_panel.addWidget(self.add_row_btn)
@@ -617,10 +640,10 @@ class ImageSorterApp(QMainWindow):
         self.create_folders_btn.setFixedHeight(32)
         self.create_folders_btn.setStyleSheet("""
             QPushButton {
-                background-color: white; font-weight: bold; padding: 4px;
-                border: 2px solid #aaa; border-radius: 6px;
+                background-color: #2a2e3a; font-weight: bold; padding: 4px;
+                border: 2px solid #4a5068; border-radius: 6px; color: #e0e4ea;
             }
-            QPushButton:hover { background-color: #f8f8f8; }
+            QPushButton:hover { background-color: #353a4a; }
         """)
         self.create_folders_btn.clicked.connect(self.create_folders)
         left_panel.addWidget(self.create_folders_btn)
@@ -637,22 +660,22 @@ class ImageSorterApp(QMainWindow):
         right_panel.setSpacing(6)
 
         self._source_bar = QWidget()
-        self._source_bar.setStyleSheet('background-color: #2b2b2b; border-radius: 0px;')
+        self._source_bar.setStyleSheet('background-color: #141720; border-radius: 0px;')
         self._source_bar.setFixedHeight(28)
         source_bar_layout = QHBoxLayout(self._source_bar)
         source_bar_layout.setContentsMargins(10, 0, 10, 0)
         source_bar_layout.setSpacing(6)
 
         self._source_bar_icon = QLabel('\U0001f4c2')
-        self._source_bar_icon.setStyleSheet('color: #aaa; font-size: 10pt; background: transparent;')
+        self._source_bar_icon.setStyleSheet('color: #7a8294; font-size: 10pt; background: transparent;')
         source_bar_layout.addWidget(self._source_bar_icon)
 
         self._source_bar_prefix = QLabel('Source:')
-        self._source_bar_prefix.setStyleSheet('color: #888; font-size: 9pt; font-weight: bold; background: transparent;')
+        self._source_bar_prefix.setStyleSheet('color: #7a8294; font-size: 9pt; font-weight: bold; background: transparent;')
         source_bar_layout.addWidget(self._source_bar_prefix)
 
         self.source_folder_bar_label = QLabel('No folder selected \u2014 use Step 1 to open a folder')
-        self.source_folder_bar_label.setStyleSheet('color: #ccc; font-size: 9pt; background: transparent;')
+        self.source_folder_bar_label.setStyleSheet('color: #a0a8b4; font-size: 9pt; background: transparent;')
         self.source_folder_bar_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         source_bar_layout.addWidget(self.source_folder_bar_label, 1)
 
@@ -700,19 +723,19 @@ class ImageSorterApp(QMainWindow):
         rotate_btns_layout.setContentsMargins(6, 0, 0, 6)
         rotate_btns_layout.setSpacing(4)
 
-        self.rotate_left_btn = QPushButton('⟲  Ctrl+L')
+        self.rotate_left_btn = QPushButton('⟲  Ctrl+←')
         self.rotate_left_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.rotate_left_btn.setFixedHeight(32)
         self.rotate_left_btn.setStyleSheet(ROTATE_BTN_CSS)
-        self.rotate_left_btn.setToolTip('Rotate preview 90° left (Ctrl+L) — preview only, file is not changed')
+        self.rotate_left_btn.setToolTip('Rotate preview 90° left (Ctrl+←) — preview only, file is not changed')
         self.rotate_left_btn.clicked.connect(lambda: self.main_image_view.rotate_view(-90))
         rotate_btns_layout.addWidget(self.rotate_left_btn)
 
-        self.rotate_right_btn = QPushButton('⟳  Ctrl+R')
+        self.rotate_right_btn = QPushButton('⟳  Ctrl+→')
         self.rotate_right_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.rotate_right_btn.setFixedHeight(32)
         self.rotate_right_btn.setStyleSheet(ROTATE_BTN_CSS)
-        self.rotate_right_btn.setToolTip('Rotate preview 90° right (Ctrl+R) — preview only, file is not changed')
+        self.rotate_right_btn.setToolTip('Rotate preview 90° right (Ctrl+→) — preview only, file is not changed')
         self.rotate_right_btn.clicked.connect(lambda: self.main_image_view.rotate_view(90))
         rotate_btns_layout.addWidget(self.rotate_right_btn)
 
@@ -755,7 +778,7 @@ class ImageSorterApp(QMainWindow):
             lbl = QLabel()
             lbl.setFixedSize(120, 120)
             lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            lbl.setStyleSheet('background-color: #444; border: 1px solid #555; border-radius: 6px;')
+            lbl.setStyleSheet('background-color: #1e2230; border: 1px solid #2a3040; border-radius: 6px;')
             self.secondary_labels.append(lbl)
             self.secondary_layout.addWidget(lbl)
 
@@ -769,7 +792,7 @@ class ImageSorterApp(QMainWindow):
 
         # Bar 1: currently displayed image name
         self._cur_bar = QWidget()
-        self._cur_bar.setStyleSheet(BAR_STYLE.format(bg='#1e1e1e'))
+        self._cur_bar.setStyleSheet(BAR_STYLE.format(bg='#111318'))
         self._cur_bar.setFixedHeight(26)
         cur_bar_layout = QHBoxLayout(self._cur_bar)
         cur_bar_layout.setContentsMargins(10, 0, 10, 0)
@@ -777,7 +800,7 @@ class ImageSorterApp(QMainWindow):
 
         self._cur_bar_prefix = QLabel('Preview:')
         self._cur_bar_prefix.setFixedWidth(PREFIX_W)
-        self._cur_bar_prefix.setStyleSheet('color: #666; font-size: 9pt; background: transparent;')
+        self._cur_bar_prefix.setStyleSheet('color: #7a8294; font-size: 9pt; background: transparent;')
         self._cur_bar_prefix.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         cur_bar_layout.addWidget(self._cur_bar_prefix)
 
@@ -790,7 +813,7 @@ class ImageSorterApp(QMainWindow):
 
         # Bar 2: last operation result
         self._status_bar = QWidget()
-        self._status_bar.setStyleSheet(BAR_STYLE.format(bg='#2b2b2b'))
+        self._status_bar.setStyleSheet(BAR_STYLE.format(bg='#141720'))
         self._status_bar.setFixedHeight(26)
         status_bar_layout = QHBoxLayout(self._status_bar)
         status_bar_layout.setContentsMargins(10, 0, 10, 0)
@@ -798,7 +821,7 @@ class ImageSorterApp(QMainWindow):
 
         self._op_prefix = QLabel('Last operation:')
         self._op_prefix.setFixedWidth(PREFIX_W)
-        self._op_prefix.setStyleSheet('color: #666; font-size: 9pt; background: transparent;')
+        self._op_prefix.setStyleSheet('color: #7a8294; font-size: 9pt; background: transparent;')
         self._op_prefix.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         status_bar_layout.addWidget(self._op_prefix)
 
@@ -820,6 +843,7 @@ class ImageSorterApp(QMainWindow):
         right_panel.addWidget(self._status_bar)
 
         self._right_container = QWidget()
+        self._right_container.setAutoFillBackground(True)
         self._right_container.setLayout(right_panel)
         self._right_container.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self._right_container.mousePressEvent = lambda e: self._right_container.setFocus()
@@ -900,7 +924,7 @@ class ImageSorterApp(QMainWindow):
 
         # Source bar
         self._source_bar.setStyleSheet(f'background-color: {t["source_bar_bg"]}; border-radius: 0px;')
-        self._source_bar_icon.setStyleSheet('color: #aaa; font-size: 10pt; background: transparent;')
+        self._source_bar_icon.setStyleSheet(f'color: {t["bar_prefix"]}; font-size: 10pt; background: transparent;')
         self._source_bar_prefix.setStyleSheet(f'color: {t["bar_prefix"]}; font-size: 9pt; font-weight: bold; background: transparent;')
         self.source_folder_bar_label.setStyleSheet(f'color: {t["bar_text"]}; font-size: 9pt; background: transparent;')
 
@@ -935,8 +959,8 @@ class ImageSorterApp(QMainWindow):
             self.target_folder_display.setStyleSheet("""
                 QLineEdit {
                     padding: 5px; border-radius: 6px;
-                    border: 2px solid #ccc; background-color: #efefef;
-                    color: #555; font-size: 9pt;
+                    border: 2px solid #4a5068; background-color: #222633;
+                    color: #7a8294; font-size: 9pt;
                 }
             """)
             self.select_target_btn.setEnabled(False)
@@ -949,8 +973,8 @@ class ImageSorterApp(QMainWindow):
             self.target_folder_display.setStyleSheet("""
                 QLineEdit {
                     padding: 5px; border-radius: 6px;
-                    border: 2px solid #aaa; background-color: #fff;
-                    color: #222; font-size: 9pt;
+                    border: 2px solid #4a5068; background-color: #2a2e3a;
+                    color: #e0e4ea; font-size: 9pt;
                 }
             """)
             self.select_target_btn.setEnabled(True)
@@ -1110,18 +1134,19 @@ class ImageSorterApp(QMainWindow):
 
         row_widget = QWidget()
         row_widget.setFixedHeight(36)
+        row_widget.setAutoFillBackground(True)
         row = QHBoxLayout(row_widget)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(3)
 
         ICON_BTN = """
             QPushButton {{
-                border-radius: 5px; border: 2px solid #aaa;
-                background: white; padding: 2px; font-size: 9pt; color: #444;
+                border-radius: 5px; border: 2px solid #4a5068;
+                background: #2a2e3a; padding: 2px; font-size: 9pt; color: #e0e4ea;
                 width: {w}px; height: 28px;
             }}
-            QPushButton:checked {{ background-color: #e8e8e8; border-color: #888; }}
-            QPushButton:hover   {{ background-color: #f0f0f0; }}
+            QPushButton:checked {{ background-color: #353a4a; border-color: #5a6278; }}
+            QPushButton:hover   {{ background-color: #353a4a; }}
         """
 
         # ── Key field + ⌨ button ──────────────────────────────────────────
@@ -1133,12 +1158,12 @@ class ImageSorterApp(QMainWindow):
         key_edit.setMaxLength(2)
         key_edit.setStyleSheet("""
             QLineEdit {
-                font-weight: bold; font-size: 10pt; color: #333;
+                font-weight: bold; font-size: 10pt; color: #e0e4ea;
                 border: 2px solid transparent; border-radius: 5px;
                 background: transparent; padding: 0px;
             }
             QLineEdit:enabled {
-                background: white; border: 2px solid #f0a500; color: #c0700a;
+                background: #2e2818; border: 2px solid #f0a500; color: #fbbf24;
             }
         """)
         row.addWidget(key_edit)
@@ -1150,7 +1175,7 @@ class ImageSorterApp(QMainWindow):
         key_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         key_btn.setToolTip('Edit the shortcut key for this folder')
         key_btn.setStyleSheet(ICON_BTN.format(w=26) +
-            'QPushButton:checked { background-color: #fff3cd; border-color: #f0a500; color: #c0700a; }')
+            'QPushButton:checked { background-color: #2e2818; border-color: #f0a500; color: #fbbf24; }')
         row.addWidget(key_btn)
 
         # ── Folder name field + ✎ button ─────────────────────────────────
@@ -1159,7 +1184,7 @@ class ImageSorterApp(QMainWindow):
         pencil_btn.setFixedWidth(26)
         pencil_btn.setFixedHeight(28)
         pencil_btn.setStyleSheet(ICON_BTN.format(w=26) +
-            'QPushButton:checked { background-color: #dbeafe; border-color: #3b82f6; color: #1d4ed8; }')
+            'QPushButton:checked { background-color: #1e2a42; border-color: #3b82f6; color: #60a5fa; }')
         pencil_btn.setToolTip('Enable editing of folder name')
         pencil_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         row.addWidget(pencil_btn)
@@ -1168,8 +1193,8 @@ class ImageSorterApp(QMainWindow):
         edit.setEnabled(False)
         edit.setFixedHeight(28)
         edit.setStyleSheet(
-            'QLineEdit { padding: 4px; border-radius: 5px; font-size: 9pt; border: 2px solid #ccc; }'
-            'QLineEdit:enabled { border: 2px solid #3b82f6; background: #f0f7ff; }'
+            'QLineEdit { padding: 4px; border-radius: 5px; font-size: 9pt; border: 2px solid #4a5068; color: #e0e4ea; background: #2a2e3a; }'
+            'QLineEdit:enabled { border: 2px solid #3b82f6; background: #1e2a42; color: #e0e4ea; }'
         )
         row.addWidget(edit)
 
@@ -1188,7 +1213,7 @@ class ImageSorterApp(QMainWindow):
         save_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         save_btn.setToolTip('Save changes')
         save_btn.setStyleSheet(COMMIT_BTN.format(
-            border='#27ae60', bg='#eafaf1', fg='#27ae60', hbg='#d5f5e3'))
+            border='#27ae60', bg='#1a2e1a', fg='#4ade80', hbg='#1e3a1e'))
         save_btn.setVisible(False)
         row.addWidget(save_btn)
 
@@ -1198,7 +1223,7 @@ class ImageSorterApp(QMainWindow):
         cancel_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         cancel_btn.setToolTip('Cancel — restore previous name/key')
         cancel_btn.setStyleSheet(COMMIT_BTN.format(
-            border='#e74c3c', bg='#fdf2f2', fg='#e74c3c', hbg='#fadbd8'))
+            border='#e74c3c', bg='#2e1a1a', fg='#f87171', hbg='#3a1e1e'))
         cancel_btn.setVisible(False)
         row.addWidget(cancel_btn)
 
@@ -1227,7 +1252,7 @@ class ImageSorterApp(QMainWindow):
         del_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         del_btn.setToolTip('Remove this key\u2013folder pair')
         del_btn.setStyleSheet(ICON_BTN.format(w=22) +
-            'QPushButton:hover { background-color: #ffe0e0; border-color: #e88; color: #c00; }')
+            'QPushButton:hover { background-color: #3a1e1e; border-color: #e74c3c; color: #f87171; }')
         del_btn.clicked.connect(lambda _, w=row_widget: self._delete_row(w))
         row.addWidget(del_btn)
 
@@ -1404,10 +1429,10 @@ class ImageSorterApp(QMainWindow):
         if has_new:
             self.create_folders_btn.setStyleSheet("""
                 QPushButton {
-                    background-color: #fff8ee; font-weight: bold; padding: 4px;
-                    border: 2px solid #f0a500; border-radius: 6px; color: #b36800;
+                    background-color: #2a2510; font-weight: bold; padding: 4px;
+                    border: 2px solid #f0a500; border-radius: 6px; color: #fbbf24;
                 }
-                QPushButton:hover { background-color: #fff0d0; }
+                QPushButton:hover { background-color: #332e18; }
             """)
         else:
             self.create_folders_btn.setStyleSheet(normal_style)
@@ -1538,15 +1563,15 @@ class ImageSorterApp(QMainWindow):
         if self.copy_mode:
             self.mode_button.setStyleSheet("""
                 QPushButton {
-                    background-color: #e6f4ea; color: #2d6a4f; font-weight: bold;
-                    border: 2px solid #95d5b2; border-radius: 8px; padding: 8px;
+                    background-color: #1a2e1a; color: #4ade80; font-weight: bold;
+                    border: 2px solid #27ae60; border-radius: 8px; padding: 8px;
                 }
             """)
         else:
             self.mode_button.setStyleSheet("""
                 QPushButton {
-                    background-color: #fff8e1; color: #e65100; font-weight: bold;
-                    border: 2px solid #ffca28; border-radius: 8px; padding: 8px;
+                    background-color: #2e2210; color: #fbbf24; font-weight: bold;
+                    border: 2px solid #f59e0b; border-radius: 8px; padding: 8px;
                 }
             """)
 
@@ -1592,6 +1617,20 @@ class ImageSorterApp(QMainWindow):
             return
 
         key = event.key()
+
+        # Ctrl+Arrow = rotate preview (preview only, never modifies file)
+        # Must be checked BEFORE plain arrow navigation to avoid conflict
+        if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            if key == Qt.Key.Key_Right.value:
+                self.main_image_view.rotate_view(90)
+                event.accept()
+                return
+            elif key == Qt.Key.Key_Left.value:
+                self.main_image_view.rotate_view(-90)
+                event.accept()
+                return
+
+        # Plain arrow keys = navigate images
         if key == Qt.Key.Key_Right:
             self.current_index = min(self.current_index + 1, len(self.images) - 1)
             self.update_previews()
@@ -1608,18 +1647,6 @@ class ImageSorterApp(QMainWindow):
         if isinstance(self.focusWidget(), QLineEdit):
             super().keyPressEvent(event)
             return
-
-        # Ctrl+R = rotate preview 90° clockwise (preview only, never modifies file)
-        # Ctrl+L = rotate preview 90° counter-clockwise
-        if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
-            if key == Qt.Key.Key_R.value:
-                self.main_image_view.rotate_view(90)
-                event.accept()
-                return
-            elif key == Qt.Key.Key_L.value:
-                self.main_image_view.rotate_view(-90)
-                event.accept()
-                return
 
         # D = delete current image
         if key == Qt.Key.Key_D.value:
@@ -1783,6 +1810,30 @@ class ImageSorterApp(QMainWindow):
 
 if __name__ == '__main__':
     app = QApplication(sys.argv)
+
+    # ── Application-wide dark palette ────────────────────────────────
+    dark = QPalette()
+    dark.setColor(QPalette.ColorRole.Window, QColor('#1b1e27'))
+    dark.setColor(QPalette.ColorRole.WindowText, QColor('#e0e4ea'))
+    dark.setColor(QPalette.ColorRole.Base, QColor('#222633'))
+    dark.setColor(QPalette.ColorRole.AlternateBase, QColor('#2a2e3a'))
+    dark.setColor(QPalette.ColorRole.Text, QColor('#e0e4ea'))
+    dark.setColor(QPalette.ColorRole.Button, QColor('#2a2e3a'))
+    dark.setColor(QPalette.ColorRole.ButtonText, QColor('#e0e4ea'))
+    dark.setColor(QPalette.ColorRole.BrightText, QColor('#ffffff'))
+    dark.setColor(QPalette.ColorRole.Link, QColor('#5b9bf6'))
+    dark.setColor(QPalette.ColorRole.Highlight, QColor('#3b82f6'))
+    dark.setColor(QPalette.ColorRole.HighlightedText, QColor('#ffffff'))
+    dark.setColor(QPalette.ColorRole.ToolTipBase, QColor('#2a2e3a'))
+    dark.setColor(QPalette.ColorRole.ToolTipText, QColor('#e0e4ea'))
+    dark.setColor(QPalette.ColorRole.PlaceholderText, QColor('#7a8294'))
+    # Disabled state
+    dark.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, QColor('#7a8294'))
+    dark.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text, QColor('#7a8294'))
+    dark.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.ButtonText, QColor('#7a8294'))
+    app.setPalette(dark)
+    app.setStyleSheet('QToolTip { color: #e0e4ea; background-color: #2a2e3a; border: 1px solid #4a5068; }')
+
     window = ImageSorterApp()
     window.showMaximized()
     sys.exit(app.exec())
