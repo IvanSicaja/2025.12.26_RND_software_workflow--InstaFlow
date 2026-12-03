@@ -1,0 +1,453 @@
+# =============================================================================
+#  InstaFlow – Test Specification (Single Source of Truth)
+# =============================================================================
+#
+#  Edit tests ONLY here. Every runner reads this file.
+#
+#  Each step is either an ACTION  ("Step Name: value")
+#  or a CHECK                     ("Should Step Name: expected_value").
+#
+#  A check whose name contains "Should" calls keyword_library._check()
+#  which logs the comparison and raises AssertionError if not ok.
+# =============================================================================
+
+test_cases:
+
+  # -----------------------------------------------------------------------
+  #  TC-01  Main Window Appears
+  # -----------------------------------------------------------------------
+  - id: TC-01
+    title: "Main window appears"
+    principle: "Every test must pass"
+    goal: >
+      Start InstaFlow. The main window must appear with the correct title,
+      the correct minimum size and within a reasonable startup time.
+    steps:
+      - Should Window Title Start With: InstaFlow
+      - Should Startup Time Be Below Seconds: 5
+      - Should Window Minimum Width Be At Least: 1400
+      - Should Window Minimum Height Be At Least: 800
+
+  # -----------------------------------------------------------------------
+  #  TC-02  UI Labels And Buttons Visible
+  # -----------------------------------------------------------------------
+  - id: TC-02
+    title: "UI labels and buttons visible"
+    principle: "Every test must pass"
+    goal: >
+      After startup, every important label and button must be visible
+      on the screen without scrolling or resizing.
+    steps:
+      - Should Text Be Visible: "Step 1"
+      - Should Text Be Visible: "Step 2"
+      - Should Text Be Visible: "Step 3"
+      - Should Text Be Visible: "Step 4"
+      - Should Button Exist: "Open Folder"
+      - Should Button Exist: "Mode: COPY"
+      - Should Button Exist: "Load Existing Subfolders"
+      - Should Button Exist: "Create Folders"
+      - Should Button Exist: "Add row"
+
+  # -----------------------------------------------------------------------
+  #  TC-03  Open Folder And Image Loading
+  # -----------------------------------------------------------------------
+  - id: TC-03
+    title: "Open folder and image loading"
+    principle: "Every test must pass"
+    goal: >
+      Open a test folder that contains images in subfolders.
+      InstaFlow must find all images recursively and display the first one.
+    steps:
+      - Open Test Image Folder: default
+      - Should Image Count Be: 12
+      - Should Current Index Be: 0
+      - Should Image Be Displayed: true
+      - Should Source Bar Show Folder Path: true
+      - Should Thumbnail Strip Be Filled: true
+
+  # -----------------------------------------------------------------------
+  #  TC-04  Image Navigation With Arrow Keys
+  # -----------------------------------------------------------------------
+  - id: TC-04
+    title: "Image navigation with arrow keys"
+    principle: "Every test must pass"
+    goal: >
+      Navigate through images using Left and Right arrow keys.
+      The index must wrap correctly at the boundaries and thumbnails
+      must update to show the correct neighbourhood.
+    steps:
+      - Open Test Image Folder: default
+      - Press Key: Right
+      - Should Current Index Be: 1
+      - Press Key: Right
+      - Should Current Index Be: 2
+      - Press Key: Left
+      - Should Current Index Be: 1
+      - Navigate To Last Image: true
+      - Press Key: Right
+      - Should Current Index Be: 0
+      - Press Key: Left
+      - Should Current Index Be Last: true
+      - Should Thumbnail Strip Be Updated: true
+
+  # -----------------------------------------------------------------------
+  #  TC-05  Copy Mode Sorting
+  # -----------------------------------------------------------------------
+  - id: TC-05
+    title: "Copy mode sorting"
+    principle: "Every test must pass"
+    goal: >
+      In COPY mode, pressing a folder key must copy the current image
+      to the target subfolder using shutil.copy2. The original file
+      must remain at the source location, unchanged.
+    steps:
+      - Open Test Image Folder: default
+      - Set Mode: COPY
+      - Create Test Folder Row: 1, Nature
+      - Create Folders: true
+      - Remember Current Image Path: source
+      - Remember Current Image Hash: before_sort
+      - Press Sort Key: 1
+      - Should File Exist At Source: true
+      - Should File Exist In Target Subfolder: Nature
+      - Should Source File Hash Be Unchanged: before_sort
+      - Should Log Entry Exist For Operation: COPIED
+      - Should Badge Show: COPIED
+
+  # -----------------------------------------------------------------------
+  #  TC-06  Move Mode Sorting
+  # -----------------------------------------------------------------------
+  - id: TC-06
+    title: "Move mode sorting"
+    principle: "Every test must pass"
+    goal: >
+      In MOVE mode, pressing a folder key must move the current image
+      to the target subfolder using shutil.move. The file must no longer
+      exist at the source location. The image list must update.
+    steps:
+      - Open Test Image Folder: default
+      - Set Mode: MOVE
+      - Create Test Folder Row: 1, Landscapes
+      - Create Folders: true
+      - Remember Current Image Path: source
+      - Remember Image Count: before_move
+      - Press Sort Key: 1
+      - Should File Not Exist At Source: true
+      - Should File Exist In Target Subfolder: Landscapes
+      - Should Image Count Decreased By: 1
+      - Should Log Entry Exist For Operation: MOVED
+      - Should Badge Show: MOVED
+
+  # -----------------------------------------------------------------------
+  #  TC-07  Delete With Confirmation Dialog
+  # -----------------------------------------------------------------------
+  - id: TC-07
+    title: "Delete with confirmation dialog"
+    principle: "Every test must pass"
+    goal: >
+      Pressing D (or the delete button) must show a confirmation dialog.
+      If confirmed, the file is deleted and the image list updates.
+      If cancelled, nothing changes.
+    steps:
+      - Open Test Image Folder: default
+      - Remember Current Image Path: source
+      - Remember Image Count: before_delete
+      - Press Delete And Cancel: true
+      - Should File Exist At Source: true
+      - Should Image Count Be Same As: before_delete
+      - Press Delete And Confirm: true
+      - Should File Not Exist At Source: true
+      - Should Image Count Decreased By: 1
+      - Should Log Entry Exist For Operation: DELETED
+
+  # -----------------------------------------------------------------------
+  #  TC-08  Folder Creation
+  # -----------------------------------------------------------------------
+  - id: TC-08
+    title: "Folder creation"
+    principle: "Every test must pass"
+    goal: >
+      Type folder names in the key-pair rows and click Create Folders.
+      Each named folder must be created in the target directory.
+      If the folder already exists, no error must occur.
+    steps:
+      - Open Test Image Folder: default
+      - Create Test Folder Row: 1, Animals
+      - Create Test Folder Row: 2, Plants
+      - Create Test Folder Row: 3, Cities
+      - Create Folders: true
+      - Should Folder Exist In Target: Animals
+      - Should Folder Exist In Target: Plants
+      - Should Folder Exist In Target: Cities
+      - Create Folders: true
+      - Should No Error Occur: true
+
+  # -----------------------------------------------------------------------
+  #  TC-09  Load Existing Subfolders
+  # -----------------------------------------------------------------------
+  - id: TC-09
+    title: "Load existing subfolders"
+    principle: "Every test must pass"
+    goal: >
+      Click "Load Existing Subfolders". All subdirectories of the target
+      folder must appear in the folder rows, sorted A-Z.
+    steps:
+      - Open Test Image Folder: default
+      - Create Subfolders In Target: Alpha, Beta, Gamma
+      - Click Button: "Load Existing Subfolders"
+      - Should Folder Row Contain Name: Alpha
+      - Should Folder Row Contain Name: Beta
+      - Should Folder Row Contain Name: Gamma
+      - Should Folder Rows Be Sorted Alphabetically: true
+
+  # -----------------------------------------------------------------------
+  #  TC-10  Zoom Pan Rotate Preview (File Never Modified)
+  # -----------------------------------------------------------------------
+  - id: TC-10
+    title: "Zoom/Pan/Rotate preview (file never modified)"
+    principle: "Every test must pass"
+    goal: >
+      Zoom, pan and rotate are preview-only operations. The actual
+      image file on disk must never be modified by any of these.
+    steps:
+      - Open Test Image Folder: default
+      - Remember Current Image Hash: before_zoom
+      - Scroll Mouse Wheel Up: 3
+      - Should Image Be Zoomed In: true
+      - Should Source File Hash Be Unchanged: before_zoom
+      - Scroll Mouse Wheel Down: 5
+      - Should Image Be Zoomed Out: true
+      - Should Source File Hash Be Unchanged: before_zoom
+      - Press Ctrl Plus R: true
+      - Should Image Be Rotated: true
+      - Should Source File Hash Be Unchanged: before_zoom
+      - Press Ctrl Plus L: true
+      - Should Source File Hash Be Unchanged: before_zoom
+      - Double Click Image: true
+      - Should View Be Reset: true
+      - Should Source File Hash Be Unchanged: before_zoom
+
+  # -----------------------------------------------------------------------
+  #  TC-11  Target Folder Selection
+  # -----------------------------------------------------------------------
+  - id: TC-11
+    title: "Target folder selection"
+    principle: "Every test must pass"
+    goal: >
+      The "Use same folder as Step 1" checkbox must toggle between using
+      the source folder and a custom target folder. The target path must
+      update accordingly.
+    steps:
+      - Open Test Image Folder: default
+      - Should Same Folder Checkbox Be Checked: true
+      - Should Target Path Equal Source Path: true
+      - Uncheck Same Folder Checkbox: true
+      - Set Custom Target Path: custom_target
+      - Should Target Path Equal: custom_target
+      - Check Same Folder Checkbox: true
+      - Should Target Path Equal Source Path: true
+
+  # -----------------------------------------------------------------------
+  #  TC-12  Key-Folder Row Management
+  # -----------------------------------------------------------------------
+  - id: TC-12
+    title: "Key-folder row management"
+    principle: "Every test must pass"
+    goal: >
+      Test adding, deleting, reordering and editing of key-folder rows.
+      Each row has a key, a folder name, and action buttons.
+    steps:
+      - Open Test Image Folder: default
+      - Remember Row Count: initial
+      - Click Button: "Add row"
+      - Should Row Count Increased By: 1
+      - Set Folder Name In Row: 1, TestFolder
+      - Should Folder Name In Row Be: 1, TestFolder
+      - Click Row Move Down: 1
+      - Should Folder Name In Row Be: 2, TestFolder
+      - Click Row Move Up: 2
+      - Should Folder Name In Row Be: 1, TestFolder
+      - Click Row Delete: last
+      - Should Row Count Be Same As: initial
+
+  # -----------------------------------------------------------------------
+  #  TC-13  Mode Toggle COPY / MOVE
+  # -----------------------------------------------------------------------
+  - id: TC-13
+    title: "Mode toggle COPY / MOVE"
+    principle: "Every test must pass"
+    goal: >
+      Clicking the mode button must toggle between COPY and MOVE.
+      The button text and style must update to reflect the current mode.
+    steps:
+      - Should Button Text Contain: "Mode: COPY"
+      - Click Button: "Mode: COPY"
+      - Should Button Text Contain: "Mode: MOVE"
+      - Click Button: "Mode: MOVE"
+      - Should Button Text Contain: "Mode: COPY"
+
+  # -----------------------------------------------------------------------
+  #  TC-14  File Safety (Core Promise)
+  # -----------------------------------------------------------------------
+  - id: TC-14
+    title: "File safety (core promise)"
+    principle: "Every test must pass"
+    goal: >
+      Verify the core safety promise: copy preserves the original,
+      move does not corrupt, duplicate files are handled, and a
+      simulated crash leaves all files intact.
+    steps:
+      - Open Test Image Folder: default
+      - Remember All File Hashes: before_operations
+      - Set Mode: COPY
+      - Create Test Folder Row: 1, Safe
+      - Create Folders: true
+      - Press Sort Key: 1
+      - Should All Source Hashes Be Unchanged: before_operations
+      - Set Mode: MOVE
+      - Create Test Folder Row: 2, SafeMove
+      - Create Folders: true
+      - Navigate To Image: 1
+      - Remember Current Image Hash: move_hash
+      - Press Sort Key: 2
+      - Should Moved File Hash Match: move_hash
+      - Set Mode: COPY
+      - Navigate To Image: 0
+      - Press Sort Key: 1
+      - Should Duplicate Be Handled Safely: true
+
+  # -----------------------------------------------------------------------
+  #  TC-15  Log File
+  # -----------------------------------------------------------------------
+  - id: TC-15
+    title: "Log file"
+    principle: "Every test must pass"
+    goal: >
+      Every copy, move and delete operation writes a log entry to
+      instaflow_log.txt. The log must contain timestamp, operation type
+      and file paths. Maximum 10 entries are kept.
+    steps:
+      - Open Test Image Folder: default
+      - Set Mode: COPY
+      - Create Test Folder Row: 1, LogTest
+      - Create Folders: true
+      - Press Sort Key: 1
+      - Should Log File Exist: true
+      - Should Last Log Entry Contain: COPIED
+      - Should Last Log Entry Contain Timestamp: true
+      - Should Last Log Entry Contain File Path: true
+      - Perform Multiple Sort Operations: 11
+      - Should Log Entry Count Be At Most: 10
+
+  # -----------------------------------------------------------------------
+  #  TC-16  Settings Persistence
+  # -----------------------------------------------------------------------
+  - id: TC-16
+    title: "Settings persistence"
+    principle: "Every test must pass"
+    goal: >
+      QSettings must save and restore last_folder and last_target_folder
+      across application restarts.
+    steps:
+      - Open Test Image Folder: default
+      - Set Custom Target Path: persistence_target
+      - Close InstaFlow: true
+      - Start InstaFlow: true
+      - Should Last Folder Setting Be Restored: true
+      - Should Last Target Folder Setting Be Restored: true
+
+  # -----------------------------------------------------------------------
+  #  TC-17  RAW Format Support
+  # -----------------------------------------------------------------------
+  - id: TC-17
+    title: "RAW format support"
+    principle: "Every test must pass"
+    goal: >
+      InstaFlow must load RAW image formats (ARW, CR2, DNG, NEF)
+      without error, using rawpy for decoding.
+    steps:
+      - Open Test Image Folder: raw_images
+      - Should No Error Occur: true
+      - Should Image Be Displayed: true
+      - Navigate Through All Images: true
+      - Should All Images Load Without Error: true
+
+  # -----------------------------------------------------------------------
+  #  TC-18  Edge Cases
+  # -----------------------------------------------------------------------
+  - id: TC-18
+    title: "Edge cases"
+    principle: "Every test must pass"
+    goal: >
+      Handle edge cases gracefully: empty folder, single image,
+      deleting/moving the last image, and operating with no folder selected.
+    steps:
+      - Open Test Image Folder: empty
+      - Should Image Count Be: 0
+      - Should No Error Occur: true
+      - Open Test Image Folder: single_image
+      - Should Image Count Be: 1
+      - Press Key: Right
+      - Should Current Index Be: 0
+      - Press Key: Left
+      - Should Current Index Be: 0
+      - Set Mode: MOVE
+      - Create Test Folder Row: 1, EdgeCase
+      - Create Folders: true
+      - Press Sort Key: 1
+      - Should Image Count Be: 0
+      - Should No Error Occur: true
+
+  # -----------------------------------------------------------------------
+  #  TC-19  Keyboard Shortcuts
+  # -----------------------------------------------------------------------
+  - id: TC-19
+    title: "Keyboard shortcuts"
+    principle: "Every test must pass"
+    goal: >
+      All keyboard shortcuts must work: 1-9, 0 for sort keys,
+      Left/Right for navigation, Ctrl+R/Ctrl+L for rotation, D for delete.
+    steps:
+      - Open Test Image Folder: default
+      - Create Test Folder Row: 1, Folder1
+      - Create Test Folder Row: 2, Folder2
+      - Create Test Folder Row: 3, Folder3
+      - Create Folders: true
+      - Set Mode: COPY
+      - Press Sort Key: 1
+      - Should File Exist In Target Subfolder: Folder1
+      - Press Sort Key: 2
+      - Should File Exist In Target Subfolder: Folder2
+      - Press Sort Key: 3
+      - Should File Exist In Target Subfolder: Folder3
+      - Press Key: Right
+      - Should Current Index Be: 1
+      - Press Key: Left
+      - Should Current Index Be: 0
+      - Press Ctrl Plus R: true
+      - Should Image Be Rotated: true
+      - Press Ctrl Plus L: true
+      - Press Key: D
+      - Should Delete Confirmation Appear: true
+      - Dismiss Dialog: true
+
+  # -----------------------------------------------------------------------
+  #  TC-20  Window Controls
+  # -----------------------------------------------------------------------
+  - id: TC-20
+    title: "Window controls"
+    principle: "Every test must pass"
+    goal: >
+      The window must enforce minimum size (1400x800). After resizing,
+      all UI elements must remain accessible and not overlap.
+    steps:
+      - Should Window Minimum Width Be At Least: 1400
+      - Should Window Minimum Height Be At Least: 800
+      - Maximize Window: true
+      - Should Window Be Maximized: true
+      - Should All Buttons Be Visible: true
+      - Restore Window: true
+      - Should Window Not Be Maximized: true
+      - Resize Window: 1400, 800
+      - Should All Buttons Be Visible: true
+      - Should All Buttons Be Inside Window: true
