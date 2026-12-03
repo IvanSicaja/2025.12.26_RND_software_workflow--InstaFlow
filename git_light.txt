@@ -41,13 +41,14 @@ git status
 git log --oneline
 
 git commit -m "
-v1.6.7
+v1.7.0 - .exe release | gamma
 
 ### TODOs / To Fix
 
 ### Fixed / Improved
-- fixed left panel colors by applying dark background instead of dark controls
-- made rotated images always fit the view without unwanted zoom
+- improved left panel contrast and saturation for clearer focus and text readability
+- strengthened visual boundary between left menu and right content area
+- applied full dark theme to all pop-ups including delete confirmation
 
 ### Added / New Features
 
