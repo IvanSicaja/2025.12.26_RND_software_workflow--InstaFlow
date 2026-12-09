@@ -41,14 +41,14 @@ git status
 git log --oneline
 
 git commit -m "
-v1.7.0 - .exe release | gamma
+v1.7.1 - .exe release | gamma
 
 ### TODOs / To Fix
 
 ### Fixed / Improved
-- improved left panel contrast and saturation for clearer focus and text readability
-- strengthened visual boundary between left menu and right content area
-- applied full dark theme to all pop-ups including delete confirmation
+- reorganized project into main and publish root folders
+- moved python application into main/python and publish/python-windows
+- created empty csharp and web folders for future multi platform support
 
 ### Added / New Features
 

@@ -13,15 +13,21 @@ project-name/
 │
 ├── docs/                 # Reports, papers, written explanations
 │
-├── main/                 # Main source code (clean, production-ready)
-│   └── main.py           # Entry point for the project
+├── main/                 # Main source code (clean, production-ready), one folder per platform/language
+│   ├── python/           # Python desktop app
+│   │   └── main.py       # Entry point for the project
+│   ├── csharp/           # C# desktop app
+│   └── web/              # Web app
 │
 ├── models/               # Trained models (lightweight, <100MB; larger hosted externally)
 │
 ├── notebooks/            # Jupyter/Colab notebooks (archived snapshots)
 │
-├── publish/              # Final deliverables for sharing
-│   └── main.exe          # Final executable
+├── publish/              # Final deliverables for sharing, one folder per build target
+│   ├── python-windows/   # Windows build of the Python app
+│   │   └── main.exe      # Final executable
+│   ├── csharp-windows/   # Windows build of the C# app
+│   └── web/              # Web build
 │
 ├── scripts/              # Development and experimental scripts
 │
