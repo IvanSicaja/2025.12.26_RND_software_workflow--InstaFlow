@@ -1,0 +1,1369 @@
+﻿test_case;requirement;scenario;test_object;known_defect;action;target;value;acceptance_criterion
+TC-01 Core workflow COPY: open, navigate, load sub-folders, copy, no overwrite;REQ-01, REQ-02, REQ-03, REQ-06, REQ-07, REQ-09, REQ-13, REQ-15, REQ-17;smoke;source;;create_test_data;photos;;
+;;;;;create_folder;photos/Archive;;
+;;;;;create_folder;photos/Keep;;
+;;;;;create_folder;photos/zeta;;
+;;;;;create_folder;photos/.hidden;;
+;;;;;start_app;;;
+;;;;;check_window_title;InstaFlow;;
+;;;;;check_mode;COPY;;AC-06.1
+;;;;;check_text;status;Ready — press a key (1–0, Q, W…) to sort the current image;
+;;;;;check_checked;same_folder;yes;AC-13.1
+;;;;;check_readonly;target_path;;AC-13.1
+;;;;;check_disabled;browse_button;;AC-13.1
+;;;;;open_folder;photos;;
+;;;;;check_no_dialog;;;
+;;;;;check_image_count;8;;AC-01.1
+;;;;;check_image_list;a_landscape_4x3.jpg, b_portrait_3x4.jpg, c_square_1x1.png, d_panorama_21x9.png, e_vertical_9x16.jpg, f_bitmap.bmp, g_animation.gif, h_scan.tif;;AC-01.1
+;;;;;check_current_image;a_landscape_4x3.jpg;;AC-03.2
+;;;;;check_text;source;photos;AC-01.2
+;;;;;check_text;target_path;photos;AC-01.3
+;;;;;check_preview;800x600;;AC-02.3
+;;;;;check_preview_fits;;;AC-03.4
+;;;;;check_thumbnails;--###;;AC-03.3
+;;;;;press;Right;;
+;;;;;check_current_image;b_portrait_3x4.jpg;;AC-03.1
+;;;;;check_preview;600x800;;AC-02.3
+;;;;;check_preview_fits;;;AC-03.4
+;;;;;check_thumbnails;-####;;AC-03.3
+;;;;;press;Left;;
+;;;;;check_current_image;a_landscape_4x3.jpg;;AC-03.1
+;;;;;press;Left;;
+;;;;;check_current_image;a_landscape_4x3.jpg;;AC-03.1
+;;;;;press;Right;7;
+;;;;;check_current_image;h_scan.tif;;AC-03.1
+;;;;;check_thumbnails;###--;;AC-03.3
+;;;;;press;Right;;
+;;;;;check_current_image;h_scan.tif;;AC-03.1
+;;;;;press;Left;7;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 3 subfolder(s) — 3 key–folder pair(s) created.;AC-15.1
+;;;;;check_rows;1=Archive, 2=Keep, 3=zeta;;AC-15.1
+;;;;;press;1;;
+;;;;;check_no_dialog;;;
+;;;;;check_copy;photos/Archive/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-07.1, AC-07.2
+;;;;;check_image_count;8;;AC-07.3
+;;;;;check_current_image;a_landscape_4x3.jpg;;AC-07.3
+;;;;;check_text;status;a_landscape_4x3.jpg → Archive [COPIED];AC-07.4
+;;;;;check_text;badge;COPIED;AC-07.4
+;;;;;check_log_line;photos;1: COPY photos/a_landscape_4x3.jpg → photos/Archive;AC-17.1
+;;;;;press;1;;
+;;;;;check_dialog;File Exists;"""a_landscape_4x3.jpg"" already exists in ""Archive"". Skipped.";AC-09.1
+;;;;;check_copy;photos/Archive/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-09.2
+;;;;;check_log_entries;photos;1;AC-09.2
+;;;;;press;Right;;
+;;;;;press;2;;
+;;;;;check_copy;photos/Keep/b_portrait_3x4.jpg;photos/b_portrait_3x4.jpg;AC-07.1
+;;;;;press;3;;
+;;;;;check_copy;photos/zeta/b_portrait_3x4.jpg;photos/b_portrait_3x4.jpg;AC-07.2
+;;;;;check_log_entries;photos;3;
+;;;;;check_log_line;photos;1: COPY photos/b_portrait_3x4.jpg → photos/zeta;AC-17.1
+;;;;;check_file_count;photos/Archive;1;
+TC-02 Core workflow MOVE: move, empty name, missing folder (Cancel / Yes), last image;REQ-06, REQ-08, REQ-10, REQ-11, REQ-14, REQ-17, REQ-18;smoke;source;;create_test_data;photos;;
+;;;;;create_folder;photos/Archive;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 1 subfolder(s) — 1 key–folder pair(s) created.;
+;;;;;check_rows;1=Archive;;
+;;;;;click;mode;;
+;;;;;check_mode;MOVE;;AC-06.2
+;;;;;press;1;;
+;;;;;check_moved;photos/Archive/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-08.1, AC-08.2
+;;;;;check_image_count;7;;AC-08.3
+;;;;;check_current_image;b_portrait_3x4.jpg;;AC-08.3
+;;;;;check_text;status;a_landscape_4x3.jpg → Archive [MOVED];AC-08.4
+;;;;;check_text;badge;MOVED;AC-08.4
+;;;;;check_log_line;photos;1: MOVE photos/a_landscape_4x3.jpg → photos/Archive;AC-17.1
+;;;;;click;add_row;;
+;;;;;check_rows;1=Archive, 2=;;AC-14.1
+;;;;;press;2;;
+;;;;;check_dialog;Empty Name;Folder name is empty. Set a name first.;AC-11.1
+;;;;;check_file_unchanged;photos/b_portrait_3x4.jpg;;AC-11.1
+;;;;;set_folder_name;2;Rejected;AC-14.2
+;;;;;check_rows;1=Archive, 2=Rejected;;AC-14.2
+;;;;;answer_dialog;Cancel;;
+;;;;;press;2;;
+;;;;;check_dialog;Folder Does Not Exist;"The folder ""Rejected"" does not exist yet in: photos Create it now and continue?";AC-10.1
+;;;;;check_folder_missing;photos/Rejected;;AC-10.3
+;;;;;check_file_unchanged;photos/b_portrait_3x4.jpg;;AC-10.3
+;;;;;answer_dialog;Yes;;
+;;;;;press;2;;
+;;;;;check_dialog;Folder Does Not Exist;"The folder ""Rejected"" does not exist yet in: photos Create it now and continue?";AC-10.1
+;;;;;check_moved;photos/Rejected/b_portrait_3x4.jpg;photos/b_portrait_3x4.jpg;AC-10.2
+;;;;;press;1;6;
+;;;;;check_image_count;0;;AC-08.3
+;;;;;check_text;status;No more images to sort in the source folder.;AC-08.4
+;;;;;check_preview;empty;;AC-08.3
+;;;;;check_file_count;photos;2;
+;;;;;check_file_count;photos/Archive;7;AC-08.1
+;;;;;check_log_entries;photos;8;AC-17.1
+;;;;;check_no_data_loss;exactly once;;AC-18.1
+TC-03 Delete with confirmation: No keeps the file, Yes deletes it, last image;REQ-12, REQ-17;smoke;source;;create_test_data;pair;;
+;;;;;start_app;;;
+;;;;;open_folder;pair;;
+;;;;;check_current_image;first.jpg;;
+;;;;;press;D;;
+;;;;;check_dialog;Delete Image;Permanently delete this file? first.jpg This cannot be undone.;AC-12.1
+;;;;;check_dialog_answer;No (default button;;AC-12.1
+;;;;;check_file_unchanged;pair/first.jpg;;AC-12.2
+;;;;;check_image_count;2;;AC-12.2
+;;;;;answer_dialog;Yes;;
+;;;;;click;delete;;
+;;;;;check_dialog;Delete Image;Permanently delete this file? first.jpg This cannot be undone.;AC-12.1
+;;;;;check_file_missing;pair/first.jpg;;AC-12.3
+;;;;;check_image_count;1;;AC-12.3
+;;;;;check_current_image;second.png;;AC-12.3
+;;;;;check_text;status;first.jpg [DELETED];AC-12.3
+;;;;;check_log_line;pair;1: DELETE pair/first.jpg;AC-17.1
+;;;;;check_file_unchanged;pair/second.png;;AC-12.3
+;;;;;answer_dialog;Yes;;
+;;;;;press;D;;
+;;;;;check_dialog;Delete Image;Permanently delete this file? second.png This cannot be undone.;AC-12.1
+;;;;;check_file_missing;pair/second.png;;AC-12.3
+;;;;;check_text;status;No more images in the source folder.;AC-12.4
+;;;;;check_preview;empty;;AC-12.4
+;;;;;check_log_entries;pair;2;AC-17.1
+TC-04 Preview only: rotate and zoom never change the file;REQ-03, REQ-04, REQ-05;smoke;source;;create_test_data;photos;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;check_rotation;0;;
+;;;;;press;Ctrl+Right;;
+;;;;;check_rotation;90;;AC-04.1
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;press;Ctrl+Right;;
+;;;;;check_rotation;180;;AC-04.1
+;;;;;press;Ctrl+Left;;
+;;;;;check_rotation;90;;AC-04.1
+;;;;;click;rotate_left;;
+;;;;;check_rotation;0;;AC-04.1
+;;;;;click;rotate_right;3;
+;;;;;check_rotation;270;;AC-04.1
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;press;Ctrl+Right;;
+;;;;;check_rotation;0;;AC-04.1
+;;;;;press;Ctrl+Right;;
+;;;;;press;Right;;
+;;;;;check_current_image;b_portrait_3x4.jpg;;
+;;;;;check_rotation;0;;AC-04.4
+;;;;;press;Ctrl+Left;;
+;;;;;check_rotation;270;;AC-04.1
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;check_file_unchanged;photos/a_landscape_4x3.jpg;;AC-04.3
+;;;;;check_file_unchanged;photos/b_portrait_3x4.jpg;;AC-04.3
+;;;;;double_click_preview;;;
+;;;;;check_rotation;0;;AC-05.3
+;;;;;check_preview_fits;;;AC-03.4
+;;;;;zoom;in;1;
+;;;;;check_zoom;1.25;;AC-05.1
+;;;;;zoom;in;1;
+;;;;;check_zoom;1.5625;;AC-05.1
+;;;;;zoom;out;1;
+;;;;;check_zoom;1.25;;AC-05.1
+;;;;;zoom;in;40;
+;;;;;check_zoom_scale_max;50;;AC-05.2
+;;;;;check_zoom_scale_min;40;;AC-05.2
+;;;;;zoom;out;80;
+;;;;;check_zoom_scale_min;0.05;;AC-05.2
+;;;;;check_zoom_scale_max;0.0625;;AC-05.2
+;;;;;double_click_preview;;;
+;;;;;check_zoom;1;;AC-05.3
+;;;;;check_file_unchanged;photos/b_portrait_3x4.jpg;;AC-05.4
+TC-05 Formats, aspect ratios, special names and broken files;REQ-02, REQ-21;smoke;source;;create_test_data;formats;;
+;;;;;create_folder;formats/Sorted;;
+;;;;;start_app;;;
+;;;;;open_folder;formats;;
+;;;;;check_image_count;40;;AC-02.1, AC-02.2
+;;;;;check_image_list;format_3fr.3fr, format_arw.arw, format_bmp.bmp, format_cr2.cr2, format_cr3.cr3, format_dib.dib, format_dng.dng, format_erf.erf, format_gif.gif, format_heic.heic, format_heif.heif, format_ico.ico, format_iiq.iiq, format_jfif.jfif, format_jpe.jpe, format_jpeg.jpeg, format_jpg.jpg, format_mrw.mrw, format_nef.nef, format_nrw.nrw, format_orf.orf, format_pbm.pbm, format_pef.pef, format_pgm.pgm, format_png.png, format_pnm.pnm, format_ppm.ppm, format_psd.psd, format_raf.raf, format_raw.raw, format_rw2.rw2, format_srw.srw, format_svg.svg, format_svgz.svgz, format_tga.tga, format_tif.tif, format_tiff.tiff, format_webp.webp, format_x3f.x3f, format_xcf.xcf;;AC-02.1, AC-02.2
+;;;;;check_current_image;format_3fr.3fr;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_arw.arw;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_bmp.bmp;;
+;;;;;check_preview;240x160;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_current_image;format_cr2.cr2;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_cr3.cr3;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_dib.dib;;
+;;;;;press;Right;;
+;;;;;check_current_image;format_dng.dng;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_erf.erf;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_gif.gif;;
+;;;;;check_preview;240x160;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_current_image;format_heic.heic;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_heif.heif;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_ico.ico;;
+;;;;;check_preview;64x64;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_current_image;format_iiq.iiq;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_jfif.jfif;;
+;;;;;check_preview;240x160;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_current_image;format_jpe.jpe;;
+;;;;;check_preview;240x160;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_current_image;format_jpeg.jpeg;;
+;;;;;check_preview;240x160;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_current_image;format_jpg.jpg;;
+;;;;;check_preview;240x160;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_current_image;format_mrw.mrw;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_nef.nef;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_nrw.nrw;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_orf.orf;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_pbm.pbm;;
+;;;;;check_preview;240x160;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_current_image;format_pef.pef;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_pgm.pgm;;
+;;;;;check_preview;240x160;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_current_image;format_png.png;;
+;;;;;check_preview;240x160;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_current_image;format_pnm.pnm;;
+;;;;;check_preview;240x160;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_current_image;format_ppm.ppm;;
+;;;;;check_preview;240x160;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_current_image;format_psd.psd;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_raf.raf;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_raw.raw;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_rw2.rw2;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_srw.srw;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_svg.svg;;
+;;;;;check_preview;240x160;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_current_image;format_svgz.svgz;;
+;;;;;check_preview;240x160;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_current_image;format_tga.tga;;
+;;;;;check_preview;240x160;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_current_image;format_tif.tif;;
+;;;;;check_preview;240x160;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_current_image;format_tiff.tiff;;
+;;;;;check_preview;240x160;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_current_image;format_webp.webp;;
+;;;;;check_preview;240x160;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_current_image;format_x3f.x3f;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;format_xcf.xcf;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Left;39;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 1 subfolder(s) — 1 key–folder pair(s) created.;
+;;;;;press;1;;
+;;;;;check_copy;formats/Sorted/format_3fr.3fr;formats/format_3fr.3fr;AC-02.4
+;;;;;create_test_data;edge;;
+;;;;;create_folder;edge/Out;;
+;;;;;open_folder;edge;;
+;;;;;check_image_count;5;;AC-02.4
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;3;
+;;;;;check_current_image;valid_neighbour.jpg;;
+;;;;;check_preview;400x300;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;zero_bytes.jpg;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 1 subfolder(s) — 1 key–folder pair(s) created.;
+;;;;;press;1;;
+;;;;;check_copy;edge/Out/zero_bytes.jpg;edge/zero_bytes.jpg;AC-02.4
+;;;;;create_test_data;aspect;;
+;;;;;open_folder;aspect;;
+;;;;;check_current_image;large_24mp.jpg;;
+;;;;;check_preview;6000x4000;;AC-21.1
+;;;;;check_preview_fits;;;AC-21.1
+;;;;;press;Right;3;
+;;;;;check_current_image;pixel_1x1.png;;
+;;;;;check_preview;1x1;;AC-21.1
+;;;;;check_preview_fits;;;AC-21.1
+;;;;;press;Right;;
+;;;;;check_preview;4000x100;;AC-21.1
+;;;;;check_preview_fits;;;AC-21.1
+;;;;;press;Right;2;
+;;;;;check_current_image;tower_1x40.png;;
+;;;;;check_preview;100x4000;;AC-21.1
+;;;;;check_preview_fits;;;AC-21.1
+;;;;;create_test_data;names;;
+;;;;;create_folder;names/Ziel;;
+;;;;;open_folder;names;;
+;;;;;check_image_count;9;;AC-02.1
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 1 subfolder(s) — 1 key–folder pair(s) created.;
+;;;;;click;mode;;
+;;;;;press;1;9;
+;;;;;check_file_count;names/Ziel;9;AC-21.2
+;;;;;check_moved;names/Ziel/Zürich Föhn äöü ß.jpg;names/Zürich Föhn äöü ß.jpg;AC-21.2
+;;;;;check_moved;names/Ziel/日本語の写真.png;names/日本語の写真.png;AC-21.2
+;;;;;check_moved;names/Ziel/emoji 😀 party.png;names/emoji 😀 party.png;AC-21.2
+;;;;;check_moved;names/Ziel/space  double.jpg;names/space  double.jpg;AC-21.2
+;;;;;check_moved;names/Ziel/UPPER.JPG;names/UPPER.JPG;AC-02.1
+;;;;;check_moved;names/Ziel/Loooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooong name.jpg;names/Loooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooong name.jpg;AC-21.2
+;;;;;create_test_data;raw;;
+;;;;;open_folder;raw;;
+;;;;;check_image_count;4;;AC-02.1
+;;;;;press;Right;;
+;;;;;check_current_image;dng_data_with_sony_name.arw;;
+;;;;;check_preview;320x240;;AC-02.3
+;;;;;press;Right;2;
+;;;;;check_current_image;raw_portrait.dng;;
+;;;;;check_preview;240x320;;AC-02.3
+;;;;;check_preview_fits;;;AC-21.1
+;;;;;check_app_alive;;;
+TC-06 Custom target folder, key–folder rows and Create Folders;REQ-13, REQ-14, REQ-15, REQ-16;smoke;source;;create_test_data;photos;;
+;;;;;create_folder;sorted;;
+;;;;;start_app;;;
+;;;;;check_rows;1=, 2=, 3=, 4=, 5=, 6=, 7=;;AC-14.1
+;;;;;open_folder;photos;;
+;;;;;set_same_folder;off;;
+;;;;;check_editable;target_path;;AC-13.2
+;;;;;check_enabled;browse_button;;AC-13.2
+;;;;;select_target_folder;sorted;;
+;;;;;check_text;target_path;sorted;AC-13.2
+;;;;;set_folder_name;1;Holiday;AC-14.2
+;;;;;answer_dialog;Yes;;
+;;;;;press;1;;
+;;;;;check_dialog;Folder Does Not Exist;"The folder ""Holiday"" does not exist yet in: sorted Create it now and continue?";
+;;;;;check_copy;sorted/Holiday/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-13.2
+;;;;;check_folder_missing;photos/Holiday;;AC-13.2
+;;;;;type_target_path;does/not/exist;;
+;;;;;press;Right;;
+;;;;;answer_dialog;Cancel;;
+;;;;;press;1;;
+;;;;;check_dialog;Folder Does Not Exist;"The folder ""Holiday"" does not exist yet in: photos Create it now and continue?";AC-13.3
+;;;;;check_folder_missing;photos/Holiday;;AC-13.3
+;;;;;click;add_row;3;
+;;;;;check_rows;1=Holiday, 2=, 3=, 4=, 5=, 6=, 7=, 8=, 9=, 0=;;AC-14.1
+;;;;;click;add_row;;
+;;;;;check_row;11;q |;AC-14.1
+;;;;;click_row;11;remove;
+;;;;;check_row_count;10;;AC-14.4
+;;;;;click_row;3;remove;
+;;;;;check_rows;1=Holiday, 2=, 3=, 4=, 5=, 6=, 7=, 8=, 9=;;AC-14.4
+;;;;;set_key;2;x;AC-14.3
+;;;;;set_folder_name;2;Extra;
+;;;;;check_row;2;x | Extra;AC-14.3
+;;;;;answer_dialog;Yes;;
+;;;;;press;X;;
+;;;;;check_dialog;Folder Does Not Exist;"The folder ""Extra"" does not exist yet in: photos Create it now and continue?";
+;;;;;check_copy;photos/Extra/b_portrait_3x4.jpg;photos/b_portrait_3x4.jpg;AC-14.3
+;;;;;type_folder_name;1;Changed;
+;;;;;check_row_editing;1;yes;AC-14.2
+;;;;;click_row;1;cancel;
+;;;;;check_row;1;1 | Holiday;AC-14.2
+;;;;;check_row_editing;1;no;AC-14.2
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 1 subfolder(s) — 1 key–folder pair(s) created.;AC-15.1
+;;;;;check_rows;1=Extra;;AC-15.1
+;;;;;check_style;create_folders;#4a5068;AC-15.4
+;;;;;click;add_row;;
+;;;;;set_folder_name;2;Brand-New;
+;;;;;check_style;create_folders;#f0a500;AC-15.4
+;;;;;click;create_folders;;
+;;;;;check_dialog;Done;1 folder(s) created. 1 already exist.;AC-16.1
+;;;;;check_folder_exists;photos/Brand-New;;AC-16.1
+;;;;;click;create_folders;;
+;;;;;check_dialog;All Exist;All specified folders already exist.;AC-16.2
+TC-07 Data safety: failing copy / move / delete keep the original, outside files untouched;REQ-18;smoke;source;;create_test_data;photos;;
+;;;;;create_test_data;canary;;
+;;;;;create_folder;photos/Archive;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 1 subfolder(s) — 1 key–folder pair(s) created.;
+;;;;;inject_failure;copy;;
+;;;;;press;1;;
+;;;;;check_dialog;Error;No space left on device;AC-18.2
+;;;;;check_file_missing;photos/Archive/a_landscape_4x3.jpg;;AC-18.2
+;;;;;check_file_unchanged;photos/a_landscape_4x3.jpg;;AC-18.2
+;;;;;check_image_count;8;;AC-18.2
+;;;;;check_log_entries;photos;0;AC-18.2
+;;;;;check_text;status;Ready — press a key (1–0, Q, W…) to sort the current image;AC-18.2
+;;;;;click;mode;;
+;;;;;inject_failure;move_delete;;
+;;;;;press;1;;
+;;;;;check_dialog;Error;used by another process;AC-18.2
+;;;;;check_file_unchanged;photos/a_landscape_4x3.jpg;;AC-18.2
+;;;;;check_copy;photos/Archive/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-18.2
+;;;;;check_image_count;8;;AC-18.2
+;;;;;press;1;;
+;;;;;check_dialog;File Exists;"""a_landscape_4x3.jpg"" already exists in ""Archive"". Skipped.";AC-18.1
+;;;;;check_file_unchanged;photos/a_landscape_4x3.jpg;;AC-18.1
+;;;;;answer_dialog;Yes;;
+;;;;;inject_failure;delete;;
+;;;;;press;D;;
+;;;;;check_dialog;Delete Image;Permanently delete this file? a_landscape_4x3.jpg This cannot be undone.;
+;;;;;check_dialog;Error;Could not delete file;AC-18.2
+;;;;;check_file_unchanged;photos/a_landscape_4x3.jpg;;AC-18.2
+;;;;;check_image_count;8;;AC-18.2
+;;;;;check_file_unchanged;canary/canary_photo.jpg;;AC-18.4
+;;;;;check_file_unchanged;canary/canary_document.txt;;AC-18.4
+;;;;;check_file_unchanged;canary/sub/canary_sub.png;;AC-18.4
+;;;;;check_no_violation;;;AC-18.4
+;;;;;check_no_exception;;;AC-18.5
+;;;;;check_no_data_loss;;;AC-18.1
+TC-08 Crash safety: app killed hard 3x while moving 300 images;REQ-18;smoke;source;;create_test_data;many;;
+;;;;;create_folder;sorted/A;;
+;;;;;create_folder;sorted/B;;
+;;;;;create_folder;sorted/C;;
+;;;;;kill_during_sorting;many;sorted, 3;AC-18.3
+;;;;;check_file_count;many;0;AC-18.3
+;;;;;check_file_total;sorted;300;AC-18.3
+;;;;;check_no_data_loss;exactly once;;AC-18.1, AC-18.3
+TC-09 Program start (dark theme), remembered folders, folder dialogs, folder without images;REQ-01, REQ-19, REQ-22;smoke;source;;start_as_program;;;AC-22.1
+;;;;;check_program;windows;1;AC-22.1
+;;;;;check_program;title;InstaFlow;AC-22.1
+;;;;;check_program;maximized;True;AC-22.1
+;;;;;check_program;window_colour;#1b1e27;AC-22.1
+;;;;;check_program;left_panel_colour;#1b1e27;AC-22.1
+;;;;;check_program;text_colour;#e8ecf0;AC-22.1
+;;;;;check_program;dialogs_dark;True;AC-22.2
+;;;;;check_program;exit_code;0;AC-22.1
+;;;;;create_test_data;photos;;
+;;;;;create_test_data;no_images;;
+;;;;;create_folder;sorted;;
+;;;;;start_app;;;
+;;;;;check_text;source;No folder selected — use Step 1 to open a folder;
+;;;;;check_setting;last_folder;(empty);
+;;;;;open_folder;<cancel>;;
+;;;;;check_folder_dialog_start;(current folder);;AC-19.1
+;;;;;check_text;source;No folder selected — use Step 1 to open a folder;AC-01.5
+;;;;;check_image_count;0;;AC-01.5
+;;;;;open_folder;no_images;;
+;;;;;check_dialog;No Images;Selected folder has no images.;AC-01.4
+;;;;;check_image_count;0;;AC-01.4
+;;;;;check_preview;empty;;AC-01.4
+;;;;;open_folder;photos;;
+;;;;;check_setting;last_folder;photos;AC-19.1
+;;;;;set_same_folder;off;;
+;;;;;select_target_folder;sorted;;
+;;;;;check_setting;last_target_folder;sorted;AC-19.1
+;;;;;restart_app;;;
+;;;;;check_setting;last_folder;photos;AC-19.1
+;;;;;check_setting;last_target_folder;sorted;AC-19.1
+;;;;;check_text;source;No folder selected — use Step 1 to open a folder;AC-01.5
+;;;;;open_folder;<cancel>;;
+;;;;;check_folder_dialog_start;photos;;AC-19.1
+;;;;;check_image_count;0;;AC-01.5
+;;;;;set_same_folder;off;;
+;;;;;select_target_folder;<cancel>;;
+;;;;;check_folder_dialog_start;sorted;;AC-19.1
+TC-10 Executable: 64-bit GUI program, built from main.py, starts and closes;REQ-20;smoke;exe;;check_exe_present;publish/python-windows/InstaFlow.exe;;AC-20.1
+;;;;;check_exe_windows_gui_x64;publish/python-windows/InstaFlow.exe;;AC-20.1
+;;;;;check_exe_built_from_source;publish/python-windows/InstaFlow.exe;main/python/main.py;AC-20.2
+;;;;;start_app;;;AC-20.3
+;;;;;check_window_title;InstaFlow;;AC-20.3
+;;;;;check_app_alive;3;;AC-20.3
+;;;;;check_text;status;Ready — press a key (1–0, Q, W…) to sort the current image;AC-20.3
+;;;;;check_mode;COPY;;AC-20.3
+;;;;;close_app;;;AC-20.3
+TC-11 Executable end-to-end: copy, no overwrite, rotate, move, delete;REQ-20;smoke;exe;;create_test_data;photos;;
+;;;;;create_folder;photos/Archive;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;check_text;source;photos;AC-20.4
+;;;;;check_current_image;a_landscape_4x3.jpg;;AC-20.4
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 1 subfolder(s) — 1 key–folder pair(s) created.;AC-20.4
+;;;;;press;1;;
+;;;;;check_copy;photos/Archive/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-20.4
+;;;;;check_text;status;a_landscape_4x3.jpg → Archive [COPIED];AC-20.4
+;;;;;press;1;;
+;;;;;check_dialog;File Exists;"""a_landscape_4x3.jpg"" already exists in ""Archive"". Skipped.";AC-20.4
+;;;;;press;Ctrl+Right;;
+;;;;;press;Ctrl+Left;;
+;;;;;check_file_unchanged;photos/a_landscape_4x3.jpg;;AC-20.4
+;;;;;press;Right;;
+;;;;;check_current_image;b_portrait_3x4.jpg;;AC-20.4
+;;;;;click;mode;;
+;;;;;check_mode;MOVE;;AC-20.4
+;;;;;press;1;;
+;;;;;check_moved;photos/Archive/b_portrait_3x4.jpg;photos/b_portrait_3x4.jpg;AC-20.4
+;;;;;check_current_image;c_square_1x1.png;;AC-20.4
+;;;;;check_text;status;b_portrait_3x4.jpg → Archive [MOVED];AC-20.4
+;;;;;press;D;;
+;;;;;check_dialog;Delete Image;Permanently delete this file? c_square_1x1.png This cannot be undone.;AC-20.4
+;;;;;check_file_unchanged;photos/c_square_1x1.png;;AC-20.4
+;;;;;answer_dialog;Yes;;
+;;;;;click;delete;;
+;;;;;check_dialog;Delete Image;Permanently delete this file? c_square_1x1.png This cannot be undone.;AC-20.4
+;;;;;check_file_missing;photos/c_square_1x1.png;;AC-20.4
+;;;;;check_text;status;c_square_1x1.png [DELETED];AC-20.4
+;;;;;check_log_line;photos;1: DELETE photos/c_square_1x1.png;AC-20.4
+;;;;;check_log_line;photos;2: MOVE photos/b_portrait_3x4.jpg → photos/Archive;AC-20.4
+;;;;;close_app;;;AC-20.3
+TC-12 Data safety: 300 random user operations, integrity checked after each;REQ-18;smoke;source;;create_test_data;photos;;
+;;;;;create_folder;photos/A;;
+;;;;;create_folder;photos/B;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 2 subfolder(s) — 2 key–folder pair(s) created.;
+;;;;;click;add_row;2;
+;;;;;set_folder_name;4;C;
+;;;;;check_rows;1=A, 2=B, 3=, 4=C;;
+;;;;;random_operations;300;20261211;AC-18.1, AC-18.5
+;;;;;check_no_data_loss;;;AC-18.1
+;;;;;check_no_exception;;;AC-18.5
+TC-13 Open folder: Cancel keeps the loaded folder;REQ-01;full;source;;create_test_data;photos;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;open_folder;<cancel>;;
+;;;;;check_text;source;photos;AC-01.5
+;;;;;check_image_count;8;;AC-01.5
+;;;;;check_current_image;a_landscape_4x3.jpg;;AC-01.5
+;;;;;check_preview;800x600;;AC-01.5
+TC-14 Folder without images after a loaded folder: nothing stays loaded;REQ-01;full;source;BUG-05: the previous image stays in the preview although the image list is empty;create_test_data;photos;;
+;;;;;create_test_data;no_images;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;open_folder;no_images;;
+;;;;;check_dialog;No Images;Selected folder has no images.;AC-01.4
+;;;;;check_image_count;0;;AC-01.4
+;;;;;check_text;preview_name;—;AC-01.4
+;;;;;check_preview;empty;;AC-01.4
+TC-15 Empty folder: warning, nothing loaded;REQ-01;full;source;;create_test_data;empty;;
+;;;;;start_app;;;
+;;;;;open_folder;empty;;
+;;;;;check_dialog;No Images;Selected folder has no images.;AC-01.4
+;;;;;check_image_count;0;;AC-01.4
+;;;;;check_preview;empty;;AC-01.4
+;;;;;check_text;status;Ready — press a key (1–0, Q, W…) to sort the current image;
+TC-16 Recursive scan: all sub-folders, A–Z order, relative paths;REQ-01, REQ-03;full;source;;create_test_data;nested;;
+;;;;;start_app;;;
+;;;;;open_folder;nested;;
+;;;;;check_image_list;root.jpg, sub_a/a1.jpg, sub_a/deep/x/y/z/deep.png, sub_b/a1.jpg, Sub_C/b.jpg;;AC-01.1
+;;;;;check_current_image;root.jpg;;AC-03.2
+;;;;;press;Right;;
+;;;;;check_current_image;sub_a/a1.jpg;;AC-03.2
+;;;;;press;Right;;
+;;;;;check_current_image;sub_a/deep/x/y/z/deep.png;;AC-03.2
+;;;;;check_preview;320x240;;
+;;;;;press;Right;2;
+;;;;;check_current_image;Sub_C/b.jpg;;AC-03.2
+TC-17 Upper-case and mixed-case extensions are recognised and shown;REQ-02;full;source;;create_test_data;names;;
+;;;;;start_app;;;
+;;;;;open_folder;names;;
+;;;;;check_image_count;9;;AC-02.1
+;;;;;check_image_list;dots.in.name.v2.jpeg, emoji 😀 party.png, hash # and & (1).jpg, Loooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooong name.jpg, Mixed.PnG, space  double.jpg, UPPER.JPG, Zürich Föhn äöü ß.jpg, 日本語の写真.png;;AC-02.1
+;;;;;press;Right;4;
+;;;;;check_current_image;Mixed.PnG;;AC-02.1
+;;;;;check_preview;320x240;;AC-02.3
+;;;;;press;Right;2;
+;;;;;check_current_image;UPPER.JPG;;AC-02.1
+;;;;;check_preview;320x240;;AC-02.3
+TC-18 Unicode, spaces, special characters and long names: copy and move;REQ-07, REQ-08, REQ-21;full;source;;create_test_data;names;;
+;;;;;create_folder;names/Kopie;;
+;;;;;create_folder;names/Ziel;;
+;;;;;start_app;;;
+;;;;;open_folder;names;;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 2 subfolder(s) — 2 key–folder pair(s) created.;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;check_file_count;names/Kopie;9;AC-21.2
+;;;;;check_copy;names/Kopie/Zürich Föhn äöü ß.jpg;names/Zürich Föhn äöü ß.jpg;AC-07.2, AC-21.2
+;;;;;check_copy;names/Kopie/日本語の写真.png;names/日本語の写真.png;AC-07.2, AC-21.2
+;;;;;check_copy;names/Kopie/emoji 😀 party.png;names/emoji 😀 party.png;AC-07.2, AC-21.2
+;;;;;check_copy;names/Kopie/hash # and & (1).jpg;names/hash # and & (1).jpg;AC-07.2, AC-21.2
+;;;;;check_copy;names/Kopie/Loooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooong name.jpg;names/Loooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooong name.jpg;AC-07.2, AC-21.2
+;;;;;check_log_line;names;1: COPY names/日本語の写真.png → names/Kopie;AC-21.2
+;;;;;click;mode;;
+;;;;;press;Left;8;
+;;;;;press;2;9;
+;;;;;check_file_count;names/Ziel;9;AC-21.2
+;;;;;check_moved;names/Ziel/space  double.jpg;names/space  double.jpg;AC-08.2, AC-21.2
+;;;;;check_moved;names/Ziel/dots.in.name.v2.jpeg;names/dots.in.name.v2.jpeg;AC-08.2, AC-21.2
+;;;;;check_moved;names/Ziel/Mixed.PnG;names/Mixed.PnG;AC-08.2, AC-21.2
+;;;;;check_text;status;No more images to sort in the source folder.;AC-08.4
+TC-19 Single image: navigation stops, preview fits also after window resize;REQ-03;full;source;;create_test_data;single;;
+;;;;;start_app;;;
+;;;;;open_folder;single;;
+;;;;;check_thumbnails;--#--;;AC-03.3
+;;;;;press;Right;;
+;;;;;check_current_image;only_one.jpg;;AC-03.1
+;;;;;press;Left;;
+;;;;;check_current_image;only_one.jpg;;AC-03.1
+;;;;;check_preview_fits;;;AC-03.4
+;;;;;resize_window;1400x800;;
+;;;;;check_preview_fits;;;AC-03.4
+;;;;;resize_window;1900x1100;;
+;;;;;check_preview_fits;;;AC-03.4
+TC-20 Thumbnail strip at start, middle, end and with undecodable neighbours;REQ-02, REQ-03;full;source;;create_test_data;photos;;
+;;;;;create_test_data;edge;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;check_thumbnails;--###;;AC-03.3
+;;;;;press;Right;;
+;;;;;check_thumbnails;-####;;AC-03.3
+;;;;;press;Right;;
+;;;;;check_thumbnails;#####;;AC-03.3
+;;;;;press;Right;4;
+;;;;;check_thumbnails;####-;;AC-03.3
+;;;;;press;Right;;
+;;;;;check_thumbnails;###--;;AC-03.3
+;;;;;open_folder;edge;;
+;;;;;press;Right;2;
+;;;;;check_current_image;truncated.png;;
+;;;;;check_thumbnails;---#-;;AC-02.4, AC-03.3
+TC-21 Rotation is cumulative and reset by navigation and double-click;REQ-04, REQ-05;full;source;;create_test_data;photos;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;press;Ctrl+Right;4;
+;;;;;check_rotation;0;;AC-04.1
+;;;;;press;Ctrl+Left;3;
+;;;;;check_rotation;90;;AC-04.1
+;;;;;click;rotate_right;2;
+;;;;;check_rotation;270;;AC-04.1
+;;;;;press;Right;;
+;;;;;check_rotation;0;;AC-04.4
+;;;;;press;Ctrl+Right;;
+;;;;;press;Left;;
+;;;;;check_current_image;a_landscape_4x3.jpg;;
+;;;;;check_rotation;0;;AC-04.4
+;;;;;press;Ctrl+Left;;
+;;;;;double_click_preview;;;
+;;;;;check_rotation;0;;AC-05.3
+;;;;;check_file_unchanged;photos/a_landscape_4x3.jpg;;AC-04.3
+;;;;;check_file_unchanged;photos/b_portrait_3x4.jpg;;AC-04.3
+TC-22 Rotated preview fits completely for every aspect ratio;REQ-03, REQ-04;full;source;;create_test_data;aspect;;
+;;;;;start_app;;;
+;;;;;open_folder;aspect;;
+;;;;;check_current_image;large_24mp.jpg;;
+;;;;;check_preview_fits;;;AC-03.4
+;;;;;press;Ctrl+Right;;
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;press;Ctrl+Right;;
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;press;Right;;
+;;;;;check_current_image;photo_2x3.jpg;;
+;;;;;check_preview_fits;;;AC-03.4
+;;;;;press;Ctrl+Right;;
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;press;Ctrl+Right;;
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;press;Right;;
+;;;;;check_current_image;photo_3x2.jpg;;
+;;;;;check_preview_fits;;;AC-03.4
+;;;;;press;Ctrl+Right;;
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;press;Ctrl+Right;;
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;press;Right;;
+;;;;;check_current_image;pixel_1x1.png;;
+;;;;;check_preview_fits;;;AC-03.4
+;;;;;press;Ctrl+Right;;
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;press;Ctrl+Right;;
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;press;Right;;
+;;;;;check_current_image;strip_40x1.png;;
+;;;;;check_preview_fits;;;AC-03.4
+;;;;;press;Ctrl+Right;;
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;press;Ctrl+Right;;
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;press;Right;;
+;;;;;check_current_image;tall_9x16.jpg;;
+;;;;;check_preview_fits;;;AC-03.4
+;;;;;press;Ctrl+Right;;
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;press;Ctrl+Right;;
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;press;Right;;
+;;;;;check_current_image;tower_1x40.png;;
+;;;;;check_preview_fits;;;AC-03.4
+;;;;;press;Ctrl+Right;;
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;press;Ctrl+Right;;
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;press;Right;;
+;;;;;check_current_image;wide_16x9.jpg;;
+;;;;;check_preview_fits;;;AC-03.4
+;;;;;press;Ctrl+Right;;
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;press;Ctrl+Right;;
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;check_file_unchanged;aspect/large_24mp.jpg;;AC-04.3
+;;;;;check_file_unchanged;aspect/photo_2x3.jpg;;AC-04.3
+;;;;;check_file_unchanged;aspect/photo_3x2.jpg;;AC-04.3
+;;;;;check_file_unchanged;aspect/pixel_1x1.png;;AC-04.3
+;;;;;check_file_unchanged;aspect/strip_40x1.png;;AC-04.3
+;;;;;check_file_unchanged;aspect/tall_9x16.jpg;;AC-04.3
+;;;;;check_file_unchanged;aspect/tower_1x40.png;;AC-04.3
+;;;;;check_file_unchanged;aspect/wide_16x9.jpg;;AC-04.3
+TC-23 Rotated preview still fits after the window size changes;REQ-03, REQ-04;full;source;BUG-06: a rotated preview is not re-fitted on window resize (cut off when smaller, not filling when larger);create_test_data;photos;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;press;Ctrl+Right;;
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;resize_window;1400x800;;
+;;;;;check_preview_fits;;;AC-04.2
+;;;;;resize_window;1900x1100;;
+;;;;;check_preview_fits;;;AC-03.4
+TC-24 Zoom on a 24-megapixel image: factor 1.25, limits, reset;REQ-05;full;source;;create_test_data;aspect;;
+;;;;;start_app;;;
+;;;;;open_folder;aspect;;
+;;;;;check_zoom;1;;
+;;;;;zoom;in;1;
+;;;;;check_zoom;1.25;;AC-05.1
+;;;;;zoom;out;2;
+;;;;;check_zoom;0.8;;AC-05.1
+;;;;;zoom;in;60;
+;;;;;check_zoom_scale_max;50;;AC-05.2
+;;;;;check_zoom_scale_min;40;;AC-05.2
+;;;;;double_click_preview;;;
+;;;;;check_zoom;1;;AC-05.3
+;;;;;zoom;out;60;
+;;;;;check_zoom_scale_min;0.05;;AC-05.2
+;;;;;check_zoom_scale_max;0.0625;;AC-05.2
+;;;;;double_click_preview;;;
+;;;;;check_zoom;1;;AC-05.3
+;;;;;check_file_unchanged;aspect/large_24mp.jpg;;AC-05.4
+TC-25 Mode toggles COPY / MOVE and starts as COPY after a restart;REQ-06;full;source;;create_test_data;photos;;
+;;;;;create_folder;photos/Archive;;
+;;;;;start_app;;;
+;;;;;check_mode;COPY;;AC-06.1
+;;;;;click;mode;;
+;;;;;check_mode;MOVE;;AC-06.2
+;;;;;click;mode;;
+;;;;;check_mode;COPY;;AC-06.2
+;;;;;click;mode;;
+;;;;;open_folder;photos;;
+;;;;;check_mode;MOVE;;AC-06.2
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 1 subfolder(s) — 1 key–folder pair(s) created.;
+;;;;;press;1;;
+;;;;;check_moved;photos/Archive/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-06.2
+;;;;;check_mode;MOVE;;AC-06.2
+;;;;;restart_app;;;
+;;;;;check_mode;COPY;;AC-06.1
+TC-26 Copy one image into several folders;REQ-07, REQ-17;full;source;;create_test_data;photos;;
+;;;;;create_folder;photos/Archive;;
+;;;;;create_folder;photos/Keep;;
+;;;;;create_folder;photos/zeta;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 3 subfolder(s) — 3 key–folder pair(s) created.;
+;;;;;press;1;;
+;;;;;press;2;;
+;;;;;press;3;;
+;;;;;check_copy;photos/Archive/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-07.1, AC-07.2
+;;;;;check_copy;photos/Keep/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-07.1, AC-07.2
+;;;;;check_copy;photos/zeta/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-07.1, AC-07.2
+;;;;;check_image_count;8;;AC-07.3
+;;;;;check_current_image;a_landscape_4x3.jpg;;AC-07.3
+;;;;;check_text;status;a_landscape_4x3.jpg → zeta [COPIED];AC-07.4
+;;;;;check_log_entries;photos;3;AC-17.1
+;;;;;check_log_line;photos;1: COPY photos/a_landscape_4x3.jpg → photos/zeta;AC-17.1
+;;;;;check_log_line;photos;2: COPY photos/a_landscape_4x3.jpg → photos/Keep;AC-17.1
+;;;;;check_log_line;photos;3: COPY photos/a_landscape_4x3.jpg → photos/Archive;AC-17.1
+TC-27 Copy with the key of the 11th row (q);REQ-07, REQ-14;full;source;;create_test_data;photos;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;click;add_row;4;
+;;;;;check_row;11;q |;AC-14.1
+;;;;;set_folder_name;11;Quick;
+;;;;;answer_dialog;Yes;;
+;;;;;press;Q;;
+;;;;;check_dialog;Folder Does Not Exist;"The folder ""Quick"" does not exist yet in: photos Create it now and continue?";
+;;;;;check_copy;photos/Quick/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-07.1, AC-07.2
+;;;;;check_text;status;a_landscape_4x3.jpg → Quick [COPIED];AC-07.4
+TC-28 Move all images alternately into two folders;REQ-08, REQ-18;full;source;;create_test_data;photos;;
+;;;;;create_folder;photos/A;;
+;;;;;create_folder;photos/B;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 2 subfolder(s) — 2 key–folder pair(s) created.;
+;;;;;click;mode;;
+;;;;;press;1;;
+;;;;;press;2;;
+;;;;;press;1;;
+;;;;;press;2;;
+;;;;;press;1;;
+;;;;;press;2;;
+;;;;;press;1;;
+;;;;;press;2;;
+;;;;;check_file_count;photos/A;4;AC-08.1
+;;;;;check_file_count;photos/B;4;AC-08.1
+;;;;;check_moved;photos/A/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-08.2
+;;;;;check_moved;photos/B/h_scan.tif;photos/h_scan.tif;AC-08.2
+;;;;;check_image_count;0;;AC-08.3
+;;;;;check_text;status;No more images to sort in the source folder.;AC-08.4
+;;;;;check_no_data_loss;exactly once;;AC-18.1
+TC-29 Move from a sub-folder: relative path in status and log;REQ-03, REQ-08, REQ-13, REQ-17;full;source;;create_test_data;nested;;
+;;;;;create_folder;out/Sorted;;
+;;;;;start_app;;;
+;;;;;open_folder;nested;;
+;;;;;set_same_folder;off;;
+;;;;;select_target_folder;out;;
+;;;;;set_folder_name;1;Sorted;
+;;;;;click;mode;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;check_moved;out/Sorted/a1.jpg;nested/sub_a/a1.jpg;AC-08.1, AC-13.2
+;;;;;check_text;status;sub_a/a1.jpg → Sorted [MOVED];AC-08.4
+;;;;;check_log_line;out;1: MOVE nested/sub_a/a1.jpg → out/Sorted;AC-17.1
+;;;;;check_current_image;sub_a/deep/x/y/z/deep.png;;AC-03.2, AC-08.3
+TC-30 Same file name from two sub-folders: the second one is not overwritten;REQ-09, REQ-18;full;source;;create_test_data;nested;;
+;;;;;create_folder;out/Sorted;;
+;;;;;start_app;;;
+;;;;;open_folder;nested;;
+;;;;;set_same_folder;off;;
+;;;;;select_target_folder;out;;
+;;;;;set_folder_name;1;Sorted;
+;;;;;click;mode;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;check_current_image;sub_b/a1.jpg;;
+;;;;;press;1;;
+;;;;;check_dialog;File Exists;"""a1.jpg"" already exists in ""Sorted"". Skipped.";AC-09.1
+;;;;;check_file_unchanged;nested/sub_b/a1.jpg;;AC-09.2
+;;;;;check_moved;out/Sorted/a1.jpg;nested/sub_a/a1.jpg;AC-09.2
+;;;;;check_image_count;4;;AC-09.1
+;;;;;check_no_data_loss;exactly once;;AC-18.1
+TC-31 Sorting into the folder the image is already in (copy and move);REQ-09, REQ-18;full;source;;create_test_data;nested;;
+;;;;;start_app;;;
+;;;;;open_folder;nested;;
+;;;;;set_folder_name;1;sub_a;
+;;;;;press;Right;;
+;;;;;check_current_image;sub_a/a1.jpg;;
+;;;;;press;1;;
+;;;;;check_dialog;File Exists;"""a1.jpg"" already exists in ""sub_a"". Skipped.";AC-09.1
+;;;;;check_file_unchanged;nested/sub_a/a1.jpg;;AC-09.2
+;;;;;click;mode;;
+;;;;;press;1;;
+;;;;;check_dialog;File Exists;"""a1.jpg"" already exists in ""sub_a"". Skipped.";AC-09.1
+;;;;;check_file_unchanged;nested/sub_a/a1.jpg;;AC-18.1
+;;;;;check_image_count;5;;AC-09.2
+;;;;;check_no_data_loss;exactly once;;AC-18.1
+TC-32 Missing folder: Enter answers Cancel, Yes creates the folder;REQ-10;full;source;;create_test_data;photos;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;set_folder_name;1;New;
+;;;;;press;1;;
+;;;;;check_dialog;Folder Does Not Exist;"The folder ""New"" does not exist yet in: photos Create it now and continue?";AC-10.1
+;;;;;check_dialog_answer;Cancel (default button;;AC-10.1
+;;;;;check_folder_missing;photos/New;;AC-10.3
+;;;;;check_text;status;Ready — press a key (1–0, Q, W…) to sort the current image;AC-10.3
+;;;;;click;mode;;
+;;;;;answer_dialog;Yes;;
+;;;;;press;1;;
+;;;;;check_dialog;Folder Does Not Exist;"The folder ""New"" does not exist yet in: photos Create it now and continue?";AC-10.1
+;;;;;check_moved;photos/New/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-10.2
+TC-33 Empty folder name: no operation in COPY and MOVE, unknown key ignored;REQ-11;full;source;;create_test_data;photos;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;press;1;;
+;;;;;check_dialog;Empty Name;Folder name is empty. Set a name first.;AC-11.1
+;;;;;click;mode;;
+;;;;;press;7;;
+;;;;;check_dialog;Empty Name;Folder name is empty. Set a name first.;AC-11.1
+;;;;;check_file_unchanged;photos/a_landscape_4x3.jpg;;AC-11.1
+;;;;;check_image_count;8;;AC-11.1
+;;;;;check_log_entries;photos;0;AC-11.1
+;;;;;press;8;;
+;;;;;check_no_dialog;;;AC-11.1
+;;;;;check_text;status;Ready — press a key (1–0, Q, W…) to sort the current image;AC-11.1
+TC-34 Delete: the default answer is No (key D and Delete button);REQ-12;full;source;;create_test_data;photos;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;press;D;;
+;;;;;check_dialog;Delete Image;Permanently delete this file? a_landscape_4x3.jpg This cannot be undone.;AC-12.1
+;;;;;check_dialog_answer;No (default button;;AC-12.1
+;;;;;check_file_unchanged;photos/a_landscape_4x3.jpg;;AC-12.2
+;;;;;click;delete;;
+;;;;;check_dialog;Delete Image;Permanently delete this file? a_landscape_4x3.jpg This cannot be undone.;AC-12.1
+;;;;;check_dialog_answer;No (default button;;AC-12.1
+;;;;;answer_dialog;No;;
+;;;;;press;D;;
+;;;;;check_dialog;Delete Image;Permanently delete this file? a_landscape_4x3.jpg This cannot be undone.;AC-12.1
+;;;;;check_dialog_answer;No;;AC-12.2
+;;;;;check_file_unchanged;photos/a_landscape_4x3.jpg;;AC-12.2
+;;;;;check_image_count;8;;AC-12.2
+;;;;;check_log_entries;photos;0;AC-12.2
+TC-35 Delete the only image: empty view, keys without effect;REQ-12;full;source;;create_test_data;single;;
+;;;;;start_app;;;
+;;;;;open_folder;single;;
+;;;;;answer_dialog;Yes;;
+;;;;;press;D;;
+;;;;;check_dialog;Delete Image;Permanently delete this file? only_one.jpg This cannot be undone.;AC-12.1
+;;;;;check_file_missing;single/only_one.jpg;;AC-12.3
+;;;;;check_text;status;No more images in the source folder.;AC-12.4
+;;;;;check_preview;empty;;AC-12.4
+;;;;;check_text;preview_name;—;AC-12.4
+;;;;;check_thumbnails;-----;;AC-12.4
+;;;;;press;D;;
+;;;;;press;Right;;
+;;;;;check_no_dialog;;;AC-12.4
+TC-36 Delete with a custom target folder: the log is written there;REQ-12, REQ-13, REQ-17;full;source;;create_test_data;photos;;
+;;;;;create_folder;sorted;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;set_same_folder;off;;
+;;;;;select_target_folder;sorted;;
+;;;;;answer_dialog;Yes;;
+;;;;;press;D;;
+;;;;;check_dialog;Delete Image;Permanently delete this file? a_landscape_4x3.jpg This cannot be undone.;AC-12.1
+;;;;;check_file_missing;photos/a_landscape_4x3.jpg;;AC-12.3
+;;;;;check_log_line;sorted;1: DELETE photos/a_landscape_4x3.jpg;AC-17.1
+;;;;;check_log_entries;photos;0;AC-17.1
+TC-37 Custom target folder typed as a path;REQ-13, REQ-19;full;source;;create_test_data;photos;;
+;;;;;create_folder;sorted;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;set_same_folder;off;;
+;;;;;type_target_path;sorted;;
+;;;;;check_setting;last_target_folder;sorted;AC-19.1
+;;;;;set_folder_name;1;Typed;
+;;;;;answer_dialog;Yes;;
+;;;;;press;1;;
+;;;;;check_dialog;Folder Does Not Exist;"The folder ""Typed"" does not exist yet in: sorted Create it now and continue?";AC-13.2
+;;;;;check_copy;sorted/Typed/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-13.2
+;;;;;check_folder_missing;photos/Typed;;AC-13.2
+TC-38 Typed path of a file or a missing folder is ignored (source folder used);REQ-13;full;source;;create_test_data;photos;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;set_same_folder;off;;
+;;;;;type_target_path;photos/a_landscape_4x3.jpg;;
+;;;;;set_folder_name;1;X;
+;;;;;answer_dialog;Cancel;;
+;;;;;press;1;;
+;;;;;check_dialog;Folder Does Not Exist;"The folder ""X"" does not exist yet in: photos Create it now and continue?";AC-13.3
+;;;;;type_target_path;missing/folder;;
+;;;;;answer_dialog;Cancel;;
+;;;;;press;1;;
+;;;;;check_dialog;Folder Does Not Exist;"The folder ""X"" does not exist yet in: photos Create it now and continue?";AC-13.3
+;;;;;check_folder_missing;missing;;AC-13.3
+TC-39 Re-checking 'same folder' restores the source folder as target;REQ-13, REQ-19;full;source;BUG-07: re-checking has no effect - on_use_source_toggled() compares the int state with Qt.CheckState.Checked (always False in PyQt6), so the custom target stays active;create_test_data;photos;;
+;;;;;create_folder;sorted;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;set_same_folder;off;;
+;;;;;select_target_folder;sorted;;
+;;;;;check_setting;last_target_folder;sorted;AC-19.1
+;;;;;set_same_folder;on;;
+;;;;;check_text;target_path;photos;AC-13.4
+;;;;;check_readonly;target_path;;AC-13.4
+;;;;;check_disabled;browse_button;;AC-13.4
+;;;;;check_setting;last_target_folder;(empty);AC-13.4
+;;;;;set_folder_name;1;Back;
+;;;;;answer_dialog;Yes;;
+;;;;;press;1;;
+;;;;;check_dialog;Folder Does Not Exist;"The folder ""Back"" does not exist yet in: photos Create it now and continue?";AC-13.4
+;;;;;check_copy;photos/Back/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-13.4
+TC-40 Browse dialog cancelled keeps the custom target;REQ-13, REQ-19;full;source;;create_test_data;photos;;
+;;;;;create_folder;sorted;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;set_same_folder;off;;
+;;;;;select_target_folder;sorted;;
+;;;;;select_target_folder;<cancel>;;
+;;;;;check_folder_dialog_start;sorted;;AC-19.1
+;;;;;check_text;target_path;sorted;AC-13.2
+;;;;;set_folder_name;1;Kept;
+;;;;;answer_dialog;Yes;;
+;;;;;press;1;;
+;;;;;check_dialog;Folder Does Not Exist;"The folder ""Kept"" does not exist yet in: sorted Create it now and continue?";AC-13.2
+;;;;;check_copy;sorted/Kept/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-13.2
+TC-41 Keys of added rows: 1–9, 0, q–p, a–l, y–m;REQ-14;full;source;;start_app;;;
+;;;;;check_rows;1=, 2=, 3=, 4=, 5=, 6=, 7=;;AC-14.1
+;;;;;click;add_row;29;
+;;;;;check_row_count;36;;AC-14.1
+;;;;;check_row;8;8 |;AC-14.1
+;;;;;check_row;10;0 |;AC-14.1
+;;;;;check_row;11;q |;AC-14.1
+;;;;;check_row;16;z |;AC-14.1
+;;;;;check_row;20;p |;AC-14.1
+;;;;;check_row;21;a |;AC-14.1
+;;;;;check_row;29;l |;AC-14.1
+;;;;;check_row;30;y |;AC-14.1
+;;;;;check_row;36;m |;AC-14.1
+;;;;;click;add_row;;
+;;;;;check_row;37;? |;AC-14.1
+"TC-42 Removing rows renumbers the keys; the last row cannot be removed";REQ-14;full;source;;start_app;;;
+;;;;;set_folder_name;1;One;
+;;;;;set_folder_name;3;Three;
+;;;;;click_row;2;remove;
+;;;;;check_rows;1=One, 2=Three, 3=, 4=, 5=, 6=;;AC-14.4
+;;;;;click_row;1;remove;
+;;;;;click_row;1;remove;
+;;;;;click_row;1;remove;
+;;;;;click_row;1;remove;
+;;;;;click_row;1;remove;
+;;;;;check_rows;1=;;AC-14.4
+;;;;;click_row;1;remove;
+;;;;;check_row_count;1;;AC-14.4
+TC-43 Editing a row: ✔ saves, ✖ restores, ✎ / ⌨ switch editing on and off;REQ-14;full;source;;start_app;;;
+;;;;;check_row_editing;1;no;AC-14.2
+;;;;;type_folder_name;1;Draft;
+;;;;;check_row_editing;1;yes;AC-14.2
+;;;;;click_row;1;cancel;
+;;;;;check_row;1;1 |;AC-14.2
+;;;;;check_row_editing;1;no;AC-14.2
+;;;;;set_folder_name;1;Final;
+;;;;;check_row;1;1 | Final;AC-14.2
+;;;;;type_folder_name;1;Other;
+;;;;;click_row;1;cancel;
+;;;;;check_row;1;1 | Final;AC-14.2
+;;;;;type_folder_name;2;Temp;
+;;;;;click_row;2;pencil;
+;;;;;check_row_editing;2;no;AC-14.2
+;;;;;click_row;2;key_button;
+;;;;;check_row_editing;2;yes;AC-14.2
+;;;;;click_row;2;key_button;
+;;;;;check_row_editing;2;no;AC-14.2
+"TC-44 A custom key replaces the default key; arrows while typing do not navigate; empty key = default";REQ-03, REQ-14;full;source;;create_test_data;photos;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;set_folder_name;1;Kfolder;
+;;;;;set_key;1;k;
+;;;;;check_row;1;k | Kfolder;AC-14.3
+;;;;;press;1;;
+;;;;;check_no_dialog;;;AC-14.3
+;;;;;check_folder_missing;photos/Kfolder;;AC-14.3
+;;;;;answer_dialog;Yes;;
+;;;;;press;K;;
+;;;;;check_dialog;Folder Does Not Exist;"The folder ""Kfolder"" does not exist yet in: photos Create it now and continue?";AC-14.3
+;;;;;check_copy;photos/Kfolder/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-14.3
+;;;;;type_folder_name;2;Editing;
+;;;;;press;Left;;
+;;;;;press;Right;;
+;;;;;press;Escape;;
+;;;;;check_current_image;a_landscape_4x3.jpg;;AC-03.1
+;;;;;click_row;2;cancel;
+;;;;;set_key;1;;
+;;;;;check_row;1;| Kfolder;AC-14.3
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;check_copy;photos/Kfolder/b_portrait_3x4.jpg;photos/b_portrait_3x4.jpg;AC-14.3
+TC-45 Reorder rows with ▲ / ▼ (name and key travel together);REQ-14;full;source;BUG-01: ▲/▼ do nothing - _swap_rows() swaps every list twice, which undoes the swap;start_app;;;
+;;;;;set_folder_name;1;First;
+;;;;;set_folder_name;2;Second;
+;;;;;click_row;2;up;
+;;;;;check_rows;1=Second, 2=First, 3=, 4=, 5=, 6=, 7=;;AC-14.5
+;;;;;click_row;1;down;
+;;;;;check_rows;1=First, 2=Second, 3=, 4=, 5=, 6=, 7=;;AC-14.5
+TC-46 A custom key is kept when rows are added or removed;REQ-14;full;source;BUG-03: _refresh_key_labels() resets every key that is in the default key sequence (all digits and letters);start_app;;;
+;;;;;set_key;1;x;
+;;;;;check_row;1;x |;AC-14.3
+;;;;;click;add_row;;
+;;;;;check_row;1;x |;AC-14.3
+;;;;;click_row;8;remove;
+;;;;;check_row;1;x |;AC-14.3
+TC-47 Load existing sub-folders: A–Z, hidden folders and files ignored;REQ-15;full;source;;create_test_data;photos;;
+;;;;;create_folder;photos/beta;;
+;;;;;create_folder;photos/Alpha;;
+;;;;;create_folder;photos/gamma;;
+;;;;;create_folder;photos/.git;;
+;;;;;create_folder;photos/zz last;;
+;;;;;create_folder;photos/01 first;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 5 subfolder(s) — 5 key–folder pair(s) created.;AC-15.1
+;;;;;check_rows;1=01 first, 2=Alpha, 3=beta, 4=gamma, 5=zz last;;AC-15.1
+;;;;;check_row_editing;1;no;AC-15.1
+TC-48 Load sub-folders before a folder is opened;REQ-15;full;source;;start_app;;;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;No Folder;Please open a folder first.;AC-15.2
+;;;;;check_rows;1=, 2=, 3=, 4=, 5=, 6=, 7=;;AC-15.2
+TC-49 Load sub-folders: target without sub-folders gives one empty row;REQ-15;full;source;;create_test_data;single;;
+;;;;;start_app;;;
+;;;;;open_folder;single;;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 0 subfolder(s) — 1 key–folder pair(s) created.;AC-15.3
+;;;;;check_rows;1=;;AC-15.3
+TC-50 Load sub-folders of a custom target folder;REQ-13, REQ-15;full;source;;create_test_data;photos;;
+;;;;;create_folder;sorted/Red;;
+;;;;;create_folder;sorted/Blue;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;set_same_folder;off;;
+;;;;;select_target_folder;sorted;;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 2 subfolder(s) — 2 key–folder pair(s) created.;AC-15.1
+;;;;;check_rows;1=Blue, 2=Red;;AC-15.1
+;;;;;press;2;;
+;;;;;check_copy;sorted/Red/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-13.2
+TC-51 'Create Folders' is highlighted while a name is not an existing folder;REQ-15;full;source;;create_test_data;photos;;
+;;;;;create_folder;photos/Archive;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;check_style;create_folders;#4a5068;AC-15.4
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 1 subfolder(s) — 1 key–folder pair(s) created.;
+;;;;;check_style;create_folders;#4a5068;AC-15.4
+;;;;;set_folder_name;1;Renamed;
+;;;;;check_style;create_folders;#f0a500;AC-15.4
+;;;;;set_folder_name;1;Archive;
+;;;;;check_style;create_folders;#4a5068;AC-15.4
+TC-52 Create Folders: created / already existing / no names;REQ-16;full;source;;create_test_data;photos;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;click;create_folders;;
+;;;;;check_dialog;No Names;No folder names were entered.;AC-16.2
+;;;;;set_folder_name;1;One;
+;;;;;set_folder_name;2;Two;
+;;;;;click;create_folders;;
+;;;;;check_dialog;Done;2 folder(s) created.;AC-16.1
+;;;;;check_folder_exists;photos/One;;AC-16.1
+;;;;;check_folder_exists;photos/Two;;AC-16.1
+;;;;;set_folder_name;3;Three;
+;;;;;click;create_folders;;
+;;;;;check_dialog;Done;1 folder(s) created. 2 already exist.;AC-16.1
+;;;;;click;create_folders;;
+;;;;;check_dialog;All Exist;All specified folders already exist.;AC-16.2
+;;;;;check_folder_list;photos;One, Three, Two;AC-16.1
+TC-53 Log: newest entry first, at most 10 entries, COPY / DELETE / MOVE;REQ-17;full;source;;create_test_data;many;;
+;;;;;create_folder;many/Out;;
+;;;;;start_app;;;
+;;;;;open_folder;many;;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 1 subfolder(s) — 1 key–folder pair(s) created.;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;press;Right;;
+;;;;;check_file_count;many/Out;12;
+;;;;;check_log_entries;many;10;AC-17.2
+;;;;;check_log_line;many;1: COPY many/img_0012.png → many/Out;AC-17.1
+;;;;;check_log_line;many;10: COPY many/img_0003.png → many/Out;AC-17.2
+;;;;;answer_dialog;Yes;;
+;;;;;press;D;;
+;;;;;check_dialog;Delete Image;Permanently delete this file? img_0013.png This cannot be undone.;
+;;;;;check_log_line;many;1: DELETE many/img_0013.png;AC-17.1
+;;;;;check_log_entries;many;10;AC-17.2
+;;;;;click;mode;;
+;;;;;press;1;;
+;;;;;check_log_line;many;1: MOVE many/img_0014.png → many/Out;AC-17.1
+;;;;;check_log_line;many;2: DELETE many/img_0013.png;AC-17.1
+TC-54 Folder name with '../' does not leave the target folder;REQ-18;full;source;BUG-04: the folder name is not validated - '../outside' creates a folder outside the target (blocked by the test guard);create_test_data;photos;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;set_folder_name;1;../outside;
+;;;;;answer_dialog;Yes;;
+;;;;;press;1;;
+;;;;;check_no_violation;;;AC-18.4
+;;;;;check_folder_missing;outside;;AC-18.4
+TC-55 Large and extreme images: preview, fit and byte-identical copy;REQ-02, REQ-21;full;source;;create_test_data;aspect;;
+;;;;;create_folder;aspect/Copy;;
+;;;;;start_app;;;
+;;;;;open_folder;aspect;;
+;;;;;check_current_image;large_24mp.jpg;;
+;;;;;check_preview;6000x4000;;AC-02.3, AC-21.1
+;;;;;check_preview_fits;;;AC-21.1
+;;;;;press;Right;;
+;;;;;check_current_image;photo_2x3.jpg;;
+;;;;;check_preview;1000x1500;;AC-02.3, AC-21.1
+;;;;;check_preview_fits;;;AC-21.1
+;;;;;press;Right;;
+;;;;;check_current_image;photo_3x2.jpg;;
+;;;;;check_preview;1500x1000;;AC-02.3, AC-21.1
+;;;;;check_preview_fits;;;AC-21.1
+;;;;;press;Right;;
+;;;;;check_current_image;pixel_1x1.png;;
+;;;;;check_preview;1x1;;AC-02.3, AC-21.1
+;;;;;check_preview_fits;;;AC-21.1
+;;;;;press;Right;;
+;;;;;check_current_image;strip_40x1.png;;
+;;;;;check_preview;4000x100;;AC-02.3, AC-21.1
+;;;;;check_preview_fits;;;AC-21.1
+;;;;;press;Right;;
+;;;;;check_current_image;tall_9x16.jpg;;
+;;;;;check_preview;1080x1920;;AC-02.3, AC-21.1
+;;;;;check_preview_fits;;;AC-21.1
+;;;;;press;Right;;
+;;;;;check_current_image;tower_1x40.png;;
+;;;;;check_preview;100x4000;;AC-02.3, AC-21.1
+;;;;;check_preview_fits;;;AC-21.1
+;;;;;press;Right;;
+;;;;;check_current_image;wide_16x9.jpg;;
+;;;;;check_preview;1920x1080;;AC-02.3, AC-21.1
+;;;;;check_preview_fits;;;AC-21.1
+;;;;;press;Left;7;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 1 subfolder(s) — 1 key–folder pair(s) created.;
+;;;;;press;1;;
+;;;;;check_copy;aspect/Copy/large_24mp.jpg;aspect/large_24mp.jpg;AC-21.1
+TC-56 Performance with 300 images: open, navigate, move;REQ-21;full;source;;create_test_data;many;;
+;;;;;create_folder;many/Done;;
+;;;;;start_app;;;
+;;;;;open_folder;many;;
+;;;;;check_duration_below;;10;AC-21.3
+;;;;;check_image_count;300;;AC-21.3
+;;;;;press;Right;50;
+;;;;;check_duration_below;;15;AC-21.3
+;;;;;check_current_image;img_0051.png;;AC-21.3
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 1 subfolder(s) — 1 key–folder pair(s) created.;
+;;;;;click;mode;;
+;;;;;press;1;50;
+;;;;;check_duration_below;;30;AC-21.3
+;;;;;check_file_count;many/Done;50;AC-21.3
+;;;;;check_image_count;250;;AC-21.3
+TC-57 Corrupt, zero-byte and truncated files: no crash, all can be moved;REQ-02, REQ-18, REQ-21;full;source;;create_test_data;edge;;
+;;;;;create_folder;edge/Out;;
+;;;;;start_app;;;
+;;;;;open_folder;edge;;
+;;;;;check_image_count;5;;AC-02.4
+;;;;;check_current_image;corrupt.arw;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;corrupt.jpg;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;truncated.png;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;valid_neighbour.jpg;;
+;;;;;check_preview;400x300;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_current_image;zero_bytes.jpg;;
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Left;4;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 1 subfolder(s) — 1 key–folder pair(s) created.;
+;;;;;click;mode;;
+;;;;;press;1;5;
+;;;;;check_file_count;edge/Out;5;AC-02.4
+;;;;;check_moved;edge/Out/zero_bytes.jpg;edge/zero_bytes.jpg;AC-02.4
+;;;;;check_moved;edge/Out/truncated.png;edge/truncated.png;AC-21.1
+;;;;;check_no_exception;;;AC-18.5
+;;;;;check_no_data_loss;exactly once;;AC-18.1
+TC-58 DIB images are previewed like BMP;REQ-02;full;source;BUG-02: '.dib' is in the list of supported formats, but QPixmap cannot load it by that extension;create_test_data;formats;;
+;;;;;start_app;;;
+;;;;;open_folder;formats;;
+;;;;;press;Right;5;
+;;;;;check_current_image;format_dib.dib;;
+;;;;;check_preview;240x160;;AC-02.3
+TC-59 Keys and buttons without an opened folder: no message, no error;REQ-03, REQ-18;full;source;;start_app;;;
+;;;;;press;1;;
+;;;;;press;D;;
+;;;;;press;Right;;
+;;;;;press;Left;;
+;;;;;press;Ctrl+Right;;
+;;;;;press;Ctrl+Left;;
+;;;;;click;delete;;
+;;;;;click;rotate_left;;
+;;;;;click;rotate_right;;
+;;;;;click;create_folders;;
+;;;;;zoom;in;3;
+;;;;;double_click_preview;;;
+;;;;;check_no_dialog;;;AC-18.5
+;;;;;check_text;status;Ready — press a key (1–0, Q, W…) to sort the current image;
+;;;;;check_text;preview_name;—;AC-03.2
+;;;;;check_no_exception;;;AC-18.5
+TC-60 Executable crash safety: exe killed hard 3x while moving images;REQ-18, REQ-20;full;exe;;create_test_data;many;;
+;;;;;create_folder;sorted/A;;
+;;;;;create_folder;sorted/B;;
+;;;;;create_folder;sorted/C;;
+;;;;;kill_during_sorting;many;sorted, 3;AC-18.3, AC-20.4
+;;;;;check_no_data_loss;exactly once;;AC-18.1, AC-18.3
+TC-61 RAW images (DNG data, also with .arw name): decoded preview, moved byte-identical;REQ-02, REQ-08, REQ-18;full;source;;create_test_data;raw;;
+;;;;;create_folder;raw/Sorted;;
+;;;;;start_app;;;
+;;;;;open_folder;raw;;
+;;;;;check_image_list;broken_raw.nef, dng_data_with_sony_name.arw, raw_landscape.dng, raw_portrait.dng;;AC-02.1
+;;;;;check_preview;empty;;AC-02.4
+;;;;;press;Right;;
+;;;;;check_preview;320x240;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_preview;320x240;;AC-02.3
+;;;;;press;Right;;
+;;;;;check_preview;240x320;;AC-02.3
+;;;;;check_preview_fits;;;AC-02.3
+;;;;;press;Left;3;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 1 subfolder(s) — 1 key–folder pair(s) created.;
+;;;;;click;mode;;
+;;;;;press;1;4;
+;;;;;check_moved;raw/Sorted/broken_raw.nef;raw/broken_raw.nef;AC-08.2
+;;;;;check_moved;raw/Sorted/dng_data_with_sony_name.arw;raw/dng_data_with_sony_name.arw;AC-08.2
+;;;;;check_moved;raw/Sorted/raw_landscape.dng;raw/raw_landscape.dng;AC-08.2
+;;;;;check_moved;raw/Sorted/raw_portrait.dng;raw/raw_portrait.dng;AC-08.2
+;;;;;check_text;status;No more images to sort in the source folder.;AC-08.4
+;;;;;check_no_data_loss;exactly once;;AC-18.1

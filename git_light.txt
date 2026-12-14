@@ -33,6 +33,7 @@ Entferne keine Funktionalitäten, ändere keine Funktionalitäten, nur es ist no
 v0.0.1 - project structure set up
 v1.6.0 - .exe release | beta
 v1.5.4 - .exe release | gamma
+v1.5.4 - test suite
 # -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 git log --oneline
 git status
@@ -41,14 +42,16 @@ git status
 git log --oneline
 
 git commit -m "
-v1.7.1 - .exe release | gamma
+v1.7.2 - test suite
 
 ### TODOs / To Fix
 
 ### Fixed / Improved
-- reorganized project into main and publish root folders
-- moved python application into main/python and publish/python-windows
-- created empty csharp and web folders for future multi platform support
+- created comprehensive PyTest suite with smoke and full testing scenarios
+- prepared CSV test database containing all test cases
+- generated test images in multiple formats and aspect ratios
+- implemented safe data handling with full protection against data loss
+- added report generation and easy scenario selection for Windows
 
 ### Added / New Features
 

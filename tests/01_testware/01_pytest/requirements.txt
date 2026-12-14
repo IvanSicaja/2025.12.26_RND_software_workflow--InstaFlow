@@ -1,0 +1,19 @@
+# InstaFlow - pytest automation. Python 3.11 (the exe is built with 3.11; other versions work too,
+# the build verification then uses "py -3.11" automatically). All versions have Windows wheels.
+# Install:  tests\01_testware\06_run-tests\00_install-test-requirements.bat   or   pip install -r requirements.txt
+pytest==9.2.0
+pytest-cov==7.1.0
+coverage==7.18.0
+# the app under test (same packages as main/python/main.py)
+PyQt6==6.12.1
+PyQt6-Qt6==6.12.1
+PyQt6-sip==13.13.1
+rawpy==0.28.0
+numpy==2.4.6
+# test data and test basis
+Pillow==13.0.0
+openpyxl==3.1.5
+# driving InstaFlow.exe on Windows (UI Automation)
+pywinauto==0.6.9; sys_platform == "win32"
+comtypes==1.5.0; sys_platform == "win32"
+pywin32==312; sys_platform == "win32"
