@@ -156,13 +156,19 @@ class BaseDriver:
         assert stat.st_mtime_ns == mtime, f"timestamp of {target} changed"
 
     def check_copy(self, target, value):
-        """target = the copy, value = the original (must still be unchanged)."""
-        sha, size, mtime = self.original(value)
+        """target = the copy, value = the original (must still be unchanged).
+        'original @ current path' when the original has a new place (e.g. its folder was marked as sorted)."""
+        original, _, now = (part.strip() for part in value.partition("@"))
+        sha, size, mtime = self.original(original)
         copy = self.path(target)
         assert copy.is_file(), f"copy {target} does not exist"
-        assert sha256_file(copy) == sha, f"{target} is not byte-identical to {value}"
-        assert abs(copy.stat().st_mtime_ns - mtime) < 2_000_000_000, f"{target} does not keep the timestamp of {value}"
-        self.check_file_unchanged(value)
+        assert sha256_file(copy) == sha, f"{target} is not byte-identical to {original}"
+        assert abs(copy.stat().st_mtime_ns - mtime) < 2_000_000_000, f"{target} does not keep the timestamp of {original}"
+        current = self.path(now or original)
+        assert current.is_file(), f"original {now or original} is missing"
+        stat = current.stat()
+        assert (sha256_file(current), stat.st_size, stat.st_mtime_ns) == (sha, size, mtime), \
+            f"original {now or original} changed"
 
     def check_moved(self, target, value):
         """target = new place, value = original place (must be gone)."""
@@ -177,6 +183,24 @@ class BaseDriver:
         files = sorted(p.name for p in folder.iterdir() if p.is_file() and p.name != LOG_FILENAME) if folder.is_dir() else []
         self.note(", ".join(files) or "(no files)")
         assert len(files) == int(value), f"{target} contains {len(files)} files, expected {value}: {files}"
+
+    def remember_folder(self, target, value=""):
+        """Fingerprint of every file below a folder (content, size, time stamp) for check_same_files."""
+        self.remembered = getattr(self, "remembered", {})
+        self.remembered[target] = snapshot(self.path(target))
+        self.note(f"{len(self.remembered[target])} files remembered")
+
+    def check_same_files(self, target, value):
+        """target = remembered folder, value = folder now: exactly the same files (relative paths), each with
+        identical content, size and time stamp - e.g. after the folder was renamed."""
+        before = getattr(self, "remembered", {}).get(target)
+        assert before is not None, f"{target} was not remembered (remember_folder first)"
+        now = snapshot(self.path(value))
+        self.note(f"{len(now)} files in {value}, {len(before)} remembered from {target}")
+        missing = sorted(set(before) - set(now))
+        extra = sorted(set(now) - set(before))
+        changed = sorted(r for r in set(before) & set(now) if before[r] != now[r])
+        assert not (missing or extra or changed), f"missing {missing[:5]}, extra {extra[:5]}, changed {changed[:5]}"
 
     def check_file_total(self, target, value):
         """Number of files in target and all its sub-folders (log files not counted)."""
@@ -335,7 +359,7 @@ class SourceDriver(BaseDriver):
             "same_folder": w.use_source_checkbox, "create_folders": w.create_folders_btn,
             "load_subfolders": w.load_folders_btn, "open_folder": w.open_btn, "add_row": w.add_row_btn,
             "delete": w.delete_btn, "rotate_left": w.rotate_left_btn, "rotate_right": w.rotate_right_btn,
-            "overlay": w.op_overlay_label,
+            "overlay": w.op_overlay_label, "mark_sorted": w.mark_sorted_btn,
         }
         if target not in elements:
             raise ValueError(f"unknown element {target!r} - choose from {', '.join(elements)}")
@@ -573,8 +597,10 @@ class SourceDriver(BaseDriver):
             self.guard.fail_next_move_delete = True
         elif target == "delete":
             self.guard.fail_next_delete = True
+        elif target == "rename":
+            self.guard.fail_next_rename = True
         else:
-            raise ValueError("inject_failure: copy, move_delete or delete")
+            raise ValueError("inject_failure: copy, move_delete, delete or rename")
 
     # ---- checks on the window ------------------------------------------------------------------
     def check_text(self, target, value=""):

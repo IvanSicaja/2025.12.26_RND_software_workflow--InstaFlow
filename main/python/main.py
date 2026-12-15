@@ -64,6 +64,7 @@ IMAGE_EXTENSIONS = (
     '.svgz',
 )
 LOG_FILENAME = 'instaflow_log.txt'
+SORTED_SUFFIX = '_SORTED'   # appended to the source folder name by "Mark Folder as Sorted"
 MAX_LOG_ENTRIES = 10
 CACHE_SIZE = 20        # max pixmaps kept in memory
 PRELOAD_AHEAD  = 6    # how many images to preload ahead of current index
@@ -190,6 +191,14 @@ class PixmapCache:
     def clear(self):
         """Discard all cached pixmaps and stop the worker."""
         self._stop_event.set()
+        with self._lock:
+            self._cache.clear()
+
+    def stop_and_wait(self, timeout: float = 5.0):
+        """Stop the worker, wait until it has finished (no image file open any more) and empty the cache."""
+        self._stop_event.set()
+        if self._thread and self._thread.is_alive():
+            self._thread.join(timeout=timeout)
         with self._lock:
             self._cache.clear()
 
@@ -651,6 +660,35 @@ class ImageSorterApp(QMainWindow):
         """)
         self.create_folders_btn.clicked.connect(self.create_folders)
         left_panel.addWidget(self.create_folders_btn)
+
+        # 5. Finished: mark the source folder as sorted (renames it to <name>_SORTED)
+        lbl_finish = QLabel('5. Finished sorting this folder?')
+        lbl_finish.setStyleSheet('QLabel { color: #e8ecf0; font-size: 10pt; margin-top: 6px; }')
+        left_panel.addWidget(lbl_finish)
+
+        lbl_finish_desc = QLabel(
+            '\u2022  Press "Mark Folder as Sorted" to rename the folder\n'
+            '    from Step 1 to <name>_SORTED. No file is changed.'
+        )
+        lbl_finish_desc.setStyleSheet('QLabel { color: #b8bfc9; font-size: 9pt; margin-left: 6px; }')
+        lbl_finish_desc.setWordWrap(False)
+        left_panel.addWidget(lbl_finish_desc)
+
+        self.mark_sorted_btn = QPushButton('\u2714  Mark Folder as Sorted')
+        self.mark_sorted_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.mark_sorted_btn.setFixedHeight(32)
+        self.mark_sorted_btn.setToolTip(f'Rename the folder from Step 1 to <name>{SORTED_SUFFIX} (files are not changed)')
+        self.mark_sorted_btn.setEnabled(False)
+        self.mark_sorted_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #1a2e1a; font-weight: bold; padding: 4px;
+                border: 2px solid #27ae60; border-radius: 6px; color: #4ade80;
+            }
+            QPushButton:hover:enabled { background-color: #1e3a1e; }
+            QPushButton:disabled { background-color: #222633; color: #7a8294; border-color: #4a5068; }
+        """)
+        self.mark_sorted_btn.clicked.connect(self.mark_folder_sorted)
+        left_panel.addWidget(self.mark_sorted_btn)
 
         left_panel.addSpacerItem(QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding))
 
@@ -1452,6 +1490,7 @@ class ImageSorterApp(QMainWindow):
         self.current_folder = folder
         self.settings.setValue('last_folder', folder)
         self.source_folder_bar_label.setText(folder)
+        self.mark_sorted_btn.setEnabled(True)
 
         # Collect all images recursively from all subfolders, sorted by full path.
         # self.images stores relative paths (e.g. "subfolder/img.arw") so the
@@ -1553,6 +1592,118 @@ class ImageSorterApp(QMainWindow):
             QMessageBox.information(self, 'No Names', 'No folder names were entered.')
 
         self.centralWidget().setFocus()
+
+    def mark_folder_sorted(self):
+        """
+        Rename the source folder (Step 1) to <name>_SORTED so it is visible that it is completely sorted.
+        Safe: one atomic rename of the folder - every file keeps its content, name and time stamp.
+        If the rename is not possible nothing is changed and the reason is shown.
+        """
+        folder = self.current_folder
+        if not folder or not os.path.isdir(folder):
+            QMessageBox.information(self, 'No Folder', 'Please open a folder first.')
+            return
+
+        old_path = os.path.normpath(folder)
+        parent, name = os.path.split(old_path)
+        if not name:
+            QMessageBox.warning(self, 'Cannot Rename',
+                                f'The folder\n{old_path}\ncannot be renamed (it is a drive).')
+            return
+        if name.endswith(SORTED_SUFFIX):
+            QMessageBox.information(self, 'Already Sorted',
+                                    f'The folder "{name}" is already marked as sorted.')
+            return
+
+        new_name = name + SORTED_SUFFIX
+        new_path = os.path.join(parent, new_name)
+        if os.path.exists(new_path):
+            QMessageBox.warning(self, 'Name Exists',
+                                f'"{new_name}" already exists in:\n{parent}\n\n'
+                                f'Nothing was renamed.')
+            return
+
+        reply = QMessageBox.question(
+            self,
+            'Mark Folder as Sorted',
+            f'Rename the folder\n\n{name}\n\nto\n\n{new_name}\n\n'
+            f'All files stay unchanged in the folder.',
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Yes,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+
+        # No image file may be open while the folder is renamed (Windows would refuse the rename)
+        self._pix_cache.stop_and_wait()
+        try:
+            os.rename(old_path, new_path)
+        except Exception as e:
+            QMessageBox.critical(
+                self, 'Error',
+                f'Could not rename the folder:\n{e}\n\n'
+                f'Nothing was changed. Close programs that use files of this folder and try again.')
+            if self.images:
+                self._pix_cache.start_preload(self.current_folder, self.images, self.current_index)
+            return
+
+        def moved(path):
+            """Paths inside the renamed folder move with it."""
+            if not path:
+                return path
+            norm = os.path.normpath(path)
+            if norm == old_path:
+                return new_path
+            if norm.startswith(old_path + os.sep):
+                return new_path + norm[len(old_path):]
+            return path
+
+        self.current_folder = new_path
+        self.settings.setValue('last_folder', new_path)
+        self.source_folder_bar_label.setText(new_path)
+        if self.target_base_folder:
+            self.target_base_folder = moved(self.target_base_folder)
+            self.settings.setValue('last_target_folder', self.target_base_folder)
+            self.target_folder_display.setText(self.target_base_folder)
+        elif self.use_source_checkbox.isChecked():
+            self.target_folder_display.setText(new_path)
+
+        self.write_sorted_log_entry(old_path, new_path)
+
+        self.operation_status_label.setText(f'{name}  \u2192  {new_name}  [MARKED AS SORTED]')
+        self.operation_status_label.setStyleSheet('color: #4ade80; font-size: 9pt; background: transparent;')
+        self.operation_badge_label.setText('')
+
+        if self.images:
+            self._pix_cache.start_preload(self.current_folder, self.images, self.current_index)
+        self.centralWidget().setFocus()
+
+    def write_sorted_log_entry(self, old_path: str, new_path: str):
+        """Log the 'marked as sorted' rename to the effective target folder's log file."""
+        target_base = self.get_effective_target_folder()
+        if not target_base:
+            return
+        log_path = os.path.join(target_base, LOG_FILENAME)
+        timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        new_entry = f'[{timestamp}]  SORTED  {old_path}  \u2192  {new_path}'
+
+        existing_entries = []
+        if os.path.exists(log_path):
+            try:
+                with open(log_path, 'r', encoding='utf-8') as f:
+                    for line in f:
+                        line = line.strip()
+                        if line:
+                            existing_entries.append(line)
+            except Exception:
+                existing_entries = []
+
+        updated_entries = ([new_entry] + existing_entries)[:MAX_LOG_ENTRIES]
+        try:
+            with open(log_path, 'w', encoding='utf-8') as f:
+                f.write('\n'.join(updated_entries) + '\n')
+        except Exception as e:
+            print(f'Warning: could not write log file: {e}')
 
     def toggle_mode(self):
         self.copy_mode = not self.copy_mode

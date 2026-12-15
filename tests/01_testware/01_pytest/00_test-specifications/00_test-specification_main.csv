@@ -536,6 +536,14 @@ TC-11 Executable end-to-end: copy, no overwrite, rotate, move, delete;REQ-20;smo
 ;;;;;check_text;status;c_square_1x1.png [DELETED];AC-20.4
 ;;;;;check_log_line;photos;1: DELETE photos/c_square_1x1.png;AC-20.4
 ;;;;;check_log_line;photos;2: MOVE photos/b_portrait_3x4.jpg → photos/Archive;AC-20.4
+;;;;;remember_folder;photos;;
+;;;;;answer_dialog;Yes;;
+;;;;;click;mark_sorted;;
+;;;;;check_dialog;Mark Folder as Sorted;Rename the folder photos to photos_SORTED All files stay unchanged in the folder.;AC-20.4
+;;;;;check_folder_missing;photos;;AC-20.4
+;;;;;check_same_files;photos;photos_SORTED;AC-20.4
+;;;;;check_text;source;photos_SORTED;AC-20.4
+;;;;;check_text;status;photos → photos_SORTED [MARKED AS SORTED];AC-20.4
 ;;;;;close_app;;;AC-20.3
 TC-12 Data safety: 300 random user operations, integrity checked after each;REQ-18;smoke;source;;create_test_data;photos;;
 ;;;;;create_folder;photos/A;;
@@ -1367,3 +1375,116 @@ TC-61 RAW images (DNG data, also with .arw name): decoded preview, moved byte-id
 ;;;;;check_moved;raw/Sorted/raw_portrait.dng;raw/raw_portrait.dng;AC-08.2
 ;;;;;check_text;status;No more images to sort in the source folder.;AC-08.4
 ;;;;;check_no_data_loss;exactly once;;AC-18.1
+TC-62 Mark Folder as Sorted: folder renamed to _SORTED, files unchanged, sorting continues;REQ-17, REQ-19, REQ-23;smoke;source;;create_test_data;photos;;
+;;;;;create_folder;photos/Archive;;
+;;;;;start_app;;;
+;;;;;check_disabled;mark_sorted;;AC-23.1
+;;;;;open_folder;photos;;
+;;;;;check_enabled;mark_sorted;;AC-23.1
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 1 subfolder(s) — 1 key–folder pair(s) created.;
+;;;;;press;1;;
+;;;;;check_copy;photos/Archive/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;
+;;;;;remember_folder;photos;;
+;;;;;click;mark_sorted;;
+;;;;;check_dialog;Mark Folder as Sorted;Rename the folder photos to photos_SORTED All files stay unchanged in the folder.;AC-23.2
+;;;;;check_dialog_answer;Yes (default button;;AC-23.2
+;;;;;check_folder_missing;photos;;AC-23.2
+;;;;;check_folder_exists;photos_SORTED;;AC-23.2
+;;;;;check_same_files;photos;photos_SORTED;AC-23.2
+;;;;;check_text;status;photos → photos_SORTED [MARKED AS SORTED];AC-23.3
+;;;;;check_text;source;photos_SORTED;AC-23.3
+;;;;;check_text;target_path;photos_SORTED;AC-23.3
+;;;;;check_setting;last_folder;photos_SORTED;AC-19.1, AC-23.3
+;;;;;check_log_line;photos_SORTED;1: SORTED photos → photos_SORTED;AC-17.1, AC-23.3
+;;;;;check_log_line;photos_SORTED;2: COPY photos/a_landscape_4x3.jpg → photos/Archive;AC-17.1
+;;;;;check_current_image;a_landscape_4x3.jpg;;AC-23.3
+;;;;;press;Right;;
+;;;;;check_preview;600x800;;AC-23.3
+;;;;;press;1;;
+;;;;;check_copy;photos_SORTED/Archive/b_portrait_3x4.jpg;photos/b_portrait_3x4.jpg @ photos_SORTED/b_portrait_3x4.jpg;AC-23.3
+;;;;;check_text;status;b_portrait_3x4.jpg → Archive [COPIED];AC-23.3
+;;;;;click;mark_sorted;;
+;;;;;check_dialog;Already Sorted;"The folder ""photos_SORTED"" is already marked as sorted.";AC-23.4
+;;;;;check_folder_list;.;photos_SORTED;AC-23.4
+;;;;;restart_app;;;
+;;;;;check_disabled;mark_sorted;;AC-23.1
+;;;;;open_folder;<cancel>;;
+;;;;;check_folder_dialog_start;photos_SORTED;;AC-19.1, AC-23.3
+TC-63 Mark Folder as Sorted: Cancel, existing name and a failing rename change nothing;REQ-18, REQ-23;full;source;;create_test_data;photos;;
+;;;;;create_test_data;single;;
+;;;;;create_folder;single_SORTED;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;remember_folder;photos;;
+;;;;;answer_dialog;Cancel;;
+;;;;;click;mark_sorted;;
+;;;;;check_dialog;Mark Folder as Sorted;Rename the folder photos to photos_SORTED All files stay unchanged in the folder.;AC-23.4
+;;;;;check_folder_missing;photos_SORTED;;AC-23.4
+;;;;;check_same_files;photos;photos;AC-23.4
+;;;;;check_text;status;Ready — press a key (1–0, Q, W…) to sort the current image;AC-23.4
+;;;;;answer_dialog;Yes;;
+;;;;;inject_failure;rename;;
+;;;;;click;mark_sorted;;
+;;;;;check_dialog;Mark Folder as Sorted;Rename the folder photos to photos_SORTED All files stay unchanged in the folder.;
+;;;;;check_dialog;Error;Could not rename the folder;AC-23.5
+;;;;;check_folder_missing;photos_SORTED;;AC-23.5
+;;;;;check_same_files;photos;photos;AC-23.5, AC-18.1
+;;;;;check_text;source;photos;AC-23.5
+;;;;;check_setting;last_folder;photos;AC-23.5
+;;;;;press;Right;;
+;;;;;check_current_image;b_portrait_3x4.jpg;;AC-23.5
+;;;;;check_preview;600x800;;AC-23.5
+;;;;;answer_dialog;Yes;;
+;;;;;click;mark_sorted;;
+;;;;;check_dialog;Mark Folder as Sorted;Rename the folder photos to photos_SORTED All files stay unchanged in the folder.;AC-23.2
+;;;;;check_same_files;photos;photos_SORTED;AC-23.2
+;;;;;open_folder;single;;
+;;;;;remember_folder;single;;
+;;;;;click;mark_sorted;;
+;;;;;check_dialog;Name Exists;"""single_SORTED"" already exists in: . Nothing was renamed.";AC-23.4
+;;;;;check_same_files;single;single;AC-23.4
+;;;;;check_folder_list;single_SORTED;;AC-23.4
+;;;;;check_no_violation;;;AC-18.4
+TC-64 Mark Folder as Sorted: a target folder inside the source moves along, an outside one stays;REQ-13, REQ-23;full;source;;create_test_data;photos;;
+;;;;;create_folder;photos/out;;
+;;;;;create_folder;sorted;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;set_same_folder;off;;
+;;;;;select_target_folder;photos/out;;
+;;;;;answer_dialog;Yes;;
+;;;;;click;mark_sorted;;
+;;;;;check_dialog;Mark Folder as Sorted;Rename the folder photos to photos_SORTED All files stay unchanged in the folder.;
+;;;;;check_text;target_path;photos_SORTED/out;AC-23.3
+;;;;;check_setting;last_target_folder;photos_SORTED/out;AC-23.3
+;;;;;set_folder_name;1;Keep;
+;;;;;answer_dialog;Yes;;
+;;;;;press;1;;
+;;;;;check_dialog;Folder Does Not Exist;"The folder ""Keep"" does not exist yet in: photos_SORTED/out Create it now and continue?";AC-23.3
+;;;;;check_copy;photos_SORTED/out/Keep/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg @ photos_SORTED/a_landscape_4x3.jpg;AC-13.2, AC-23.3
+;;;;;check_log_line;photos_SORTED/out;1: COPY photos_SORTED/a_landscape_4x3.jpg → photos_SORTED/out/Keep;AC-23.3
+;;;;;create_test_data;pair;;
+;;;;;open_folder;pair;;
+;;;;;select_target_folder;sorted;;
+;;;;;answer_dialog;Yes;;
+;;;;;click;mark_sorted;;
+;;;;;check_dialog;Mark Folder as Sorted;Rename the folder pair to pair_SORTED;AC-23.2
+;;;;;check_text;target_path;sorted;AC-23.3
+;;;;;check_log_line;sorted;1: SORTED pair → pair_SORTED;AC-23.3
+;;;;;answer_dialog;Yes;;
+;;;;;press;1;;
+;;;;;check_dialog;Folder Does Not Exist;"The folder ""Keep"" does not exist yet in: sorted Create it now and continue?";AC-23.3
+;;;;;check_copy;sorted/Keep/first.jpg;pair/first.jpg @ pair_SORTED/first.jpg;AC-13.2, AC-23.3
+"TC-65 Mark a sub-folder as sorted; the parent folder still finds all images";REQ-01, REQ-23;full;source;;create_test_data;nested;;
+;;;;;start_app;;;
+;;;;;open_folder;nested/sub_a;;
+;;;;;check_image_list;a1.jpg, deep/x/y/z/deep.png;;AC-01.1
+;;;;;remember_folder;nested/sub_a;;
+;;;;;answer_dialog;Yes;;
+;;;;;click;mark_sorted;;
+;;;;;check_dialog;Mark Folder as Sorted;Rename the folder sub_a to sub_a_SORTED;
+;;;;;check_same_files;nested/sub_a;nested/sub_a_SORTED;AC-23.2
+;;;;;check_folder_list;nested;sub_a_SORTED, sub_b, Sub_C;AC-23.2
+;;;;;open_folder;nested;;
+;;;;;check_image_list;root.jpg, sub_a_SORTED/a1.jpg, sub_a_SORTED/deep/x/y/z/deep.png, sub_b/a1.jpg, Sub_C/b.jpg;;AC-01.1, AC-23.2

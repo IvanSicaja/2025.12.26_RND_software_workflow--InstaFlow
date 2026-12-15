@@ -42,16 +42,13 @@ git status
 git log --oneline
 
 git commit -m "
-v1.7.2 - test suite
+v1.7.3
 
 ### TODOs / To Fix
 
 ### Fixed / Improved
-- created comprehensive PyTest suite with smoke and full testing scenarios
-- prepared CSV test database containing all test cases
-- generated test images in multiple formats and aspect ratios
-- implemented safe data handling with full protection against data loss
-- added report generation and easy scenario selection for Windows
+- added button to mark the opened root folder as sorted by appending _SORTED to its name
+- updated existing PyTest suite to cover the new sorted folder marking feature
 
 ### Added / New Features
 

@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================================
-REM  01 - pytest SMOKE test of InstaFlow (12 of 60 test cases = 20 %)
+REM  01 - pytest SMOKE test of InstaFlow (13 of 65 test cases = 20 %)
 REM  Report:  tests\01_testware\07_reports\01_report-pytest\report.html (opens at the end)
 REM  Start by double-click or from cmd. Add "nopause" to skip the pause and the report (CI).
 REM  Do not use mouse/keyboard while the exe test cases run (about 1 minute).

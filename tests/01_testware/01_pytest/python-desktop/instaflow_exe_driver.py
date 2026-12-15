@@ -37,6 +37,7 @@ BUTTONS = {   # element -> (title, title_re)
     "rotate_right": (None, r"^⟳"),
     "browse_target": ("…", None),
     "add_row": (None, r".*Add another key"),
+    "mark_sorted": (None, r".*Mark Folder as Sorted"),
 }
 KEYS = {"Right": "{RIGHT}", "Left": "{LEFT}", "Up": "{UP}", "Down": "{DOWN}", "Enter": "{ENTER}",
         "Escape": "{ESC}", "Delete": "{DEL}", "Space": "{SPACE}"}

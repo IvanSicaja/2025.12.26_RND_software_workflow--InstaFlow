@@ -13,6 +13,7 @@ SafetyViolation BEFORE the file system is touched and is recorded; the test case
 
 The guard also records every deletion and can simulate I/O failures (for the error-handling tests):
     fail_next_copy        the next copy raises OSError(ENOSPC) before any byte is written
+    fail_next_rename      the next folder rename raises PermissionError before anything is renamed
     fail_next_delete      the next delete raises PermissionError before anything is deleted
     fail_next_move_delete the next move behaves like a move to another drive (copy, then delete the
                           original) and the final delete fails - the worst case for data safety
@@ -45,6 +46,7 @@ class Guard:
         self.fail_next_copy = False
         self.fail_next_move_delete = False
         self.fail_next_delete = False
+        self.fail_next_rename = False
 
     # -- which folders may the app touch right now? -------------------------------------------
     def allowed_roots(self):
@@ -120,6 +122,16 @@ class GuardedOs:
     unlink = remove
 
     def rename(self, src, dst, *args, **kwargs):
+        window = self._guard.window
+        source = os.path.realpath(window.current_folder) if window is not None and window.current_folder else None
+        if (source and os.path.realpath(src) == source and _inside(src, self._guard.sandbox)
+                and os.path.realpath(dst) == source + "_SORTED"):
+            # the one rename outside the allowed folders: "Mark Folder as Sorted" (folder -> folder_SORTED)
+            self._guard.operations.append(("rename folder", str(src), str(dst)))
+            if self._guard.fail_next_rename:
+                self._guard.fail_next_rename = False
+                raise PermissionError(13, "The folder is used by another process (simulated by the test)", str(src))
+            return os.rename(src, dst, *args, **kwargs)
         self._guard.check("rename", src, dst)
         return os.rename(src, dst, *args, **kwargs)
 

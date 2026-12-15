@@ -28,6 +28,7 @@ EXPECTED = {
     "check_app_alive": "running", "check_window_title": "{target}", "check_exe_present": "file exists",
     "check_exe_windows_gui_x64": "64-bit Windows GUI program", "check_exe_built_from_source": "identical program code",
     "kill_during_sorting": "no file lost, none duplicated after every kill", "check_program": "{value}",
+    "check_same_files": "same files, content and time stamps as {target}",
     "start_as_program": "program reaches its event loop", "auto": "ok",
 }
 

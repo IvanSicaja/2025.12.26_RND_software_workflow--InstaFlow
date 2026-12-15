@@ -7,7 +7,7 @@ the Python code only executes them. To change or add a test, edit the CSV – no
 ```
 01_pytest/
 ├── 00_test-specifications/
-│   └── 00_test-specification_main.csv   the test database: 61 test cases, 1 368 steps
+│   └── 00_test-specification_main.csv   the test database: 65 test cases, 1 489 steps
 ├── requirements.txt                     packages (pinned, all with Windows wheels for Python 3.11)
 └── python-desktop/
     ├── test_instaflow.py                reads the CSV, one pytest test per test case + testware check TW-01
@@ -25,14 +25,14 @@ the Python code only executes them. To change or add a test, edit the CSV – no
 ## Two scenarios (80/20 rule)
 | Scenario | Test cases | Requirements | Acceptance criteria | Code coverage main.py* | Time |
 |---|---|---|---|---|---|
-| **smoke** | 12 of 61 (20 %) | 22 / 22 (100 %) | 67 / 73 (92 %) | ≈ 91 % of the lines | ≈ 10 s + ≈ 1 min exe |
-| **full** | 61 (100 %) | 22 / 22 | 73 / 73 (100 %) | ≈ 95 % of the lines | ≈ 20 s + ≈ 2 min exe |
+| **smoke** | 13 of 65 (20 %) | 23 / 23 (100 %) | 71 / 78 (91 %) | ≈ 90 % of the lines | ≈ 12 s + ≈ 1 min exe |
+| **full** | 65 (100 %) | 23 / 23 | 78 / 78 (100 %) | ≈ 94 % of the lines | ≈ 22 s + ≈ 2 min exe |
 
 \* measured headless; the rest is mainly unreachable code (see "Known defects", BUG-07) and the `__main__` block,
 which runs in its own process (TC-09 start test).
 
 The smoke test cases are long end-to-end workflows (copy, move, delete, preview, formats, target folder & rows,
-failure handling, crash safety, settings & dark theme, the exe, 300 random operations) – so 20 % of the test cases
+failure handling, crash safety, settings & dark theme, the exe, 300 random operations, Mark Folder as Sorted) – so 20 % of the test cases
 check more than 90 % of the acceptance criteria. Which test case belongs to which scenario: CSV column `scenario`.
 The run checks the rule itself (TW-01: smoke ≤ 20 % of test cases, 100 % of requirements, ≥ 80 % of criteria).
 
@@ -72,7 +72,7 @@ use `/`. Texts are compared with normalised white space; absolute sandbox paths 
 | `select_target_folder` | path or `<cancel>` | | the … button of the target folder |
 | `set_same_folder` | `on` / `off` | | checkbox "Use same folder as Step 1" |
 | `type_target_path` | path | | type a target path character by character |
-| `click` | element | repeat | `mode`, `load_subfolders`, `create_folders`, `add_row`, `delete`, `rotate_left`, `rotate_right` |
+| `click` | element | repeat | `mode`, `load_subfolders`, `create_folders`, `add_row`, `delete`, `rotate_left`, `rotate_right`, `mark_sorted` |
 | `click_row` | row | button | `pencil`, `key_button`, `save`, `cancel`, `up`, `down`, `remove` |
 | `set_folder_name` / `type_folder_name` | row | name | ✎ → type → ✔ / ✎ → type (no save) |
 | `set_key` | row | key | ⌨ → type → ✔ |
@@ -80,13 +80,14 @@ use `/`. Texts are compared with normalised white space; absolute sandbox paths 
 | `answer_dialog` | `Yes`/`No`/`Cancel`/`OK` | | answer of the next question (without: Enter = default button) |
 | `zoom` | `in`/`out` | steps | mouse wheel on the preview |
 | `double_click_preview` · `resize_window` | · `WxH` | | |
-| `inject_failure` | `copy` / `move_delete` / `delete` | | the next file operation fails (I/O error simulation) |
+| `inject_failure` | `copy` / `move_delete` / `delete` / `rename` | | the next file operation fails (I/O error simulation) |
 | `kill_during_sorting` | source | `target, kills` | separate process moves all images; killed hard at random moments |
 | `random_operations` | count | seed | random user operations, data integrity verified after each |
 | `check_dialog` | title | text (contained) | the NEXT message of the app – every message must be verified |
 | `check_dialog_answer` · `check_no_dialog` | text | | answer given / no unverified message |
 | `check_text` / `check_contains` | element | text | `status`, `badge`, `preview_name`, `source`, `target_path`, `mode` |
-| `check_copy` / `check_moved` | new path | original | byte-identical (SHA-256), time stamp / original gone |
+| `check_copy` / `check_moved` | new path | original (`@ now here`) | byte-identical (SHA-256), time stamp / original gone |
+| `remember_folder` / `check_same_files` | folder | folder now | all files identical (path, content, time stamp), e.g. after renaming |
 | `check_file_unchanged` | path | | content, size and time stamp as generated |
 | `check_file_exists` / `_missing`, `check_folder_exists` / `_missing` | path | | |
 | `check_file_count` / `check_file_total` · `check_folder_list` | folder | n · names | files in folder / incl. sub-folders · sub-folders A–Z |
@@ -110,7 +111,7 @@ outside the allowed folders, every app message verified, no file lost or corrupt
   in pytest's temp folder with freshly copied data – if a run is interrupted, nothing of yours is affected.
 * **Guard around the app** (`safety.py`): inside the test, `os` / `shutil` / `open` of the app module are replaced.
   Copy, move, delete, create folder and write are only allowed inside the source and target folder the app was
-  given, inside the sandbox. Anything else is blocked BEFORE it happens and the test case fails.
+  given, inside the sandbox. The only rename allowed is "Mark Folder as Sorted" (opened folder → folder_SORTED). Anything else is blocked BEFORE it happens and the test case fails.
 * **Settings isolated:** source test cases use a private INI file; the exe test cases export your InstaFlow
   registry settings before and restore them afterwards.
 * **Exe test cases:** keys are only sent while InstaFlow is the active window (never into another program); no other
