@@ -73,8 +73,11 @@ def run(scenario):
                                         "COVERAGE_FILE": str(REPORT / f".coverage_{scenario}")})
         for line in process.stdout:
             console.write(line)
-            if not line.startswith("STEP "):          # the step log goes to the report, not to the screen
-                print(line, end="", flush=True)
+            if not line.startswith("STEP ") and line.strip():   # the step log goes to the report, not to the screen
+                try:
+                    print(line, end="", flush=True)
+                except (UnicodeError, OSError):
+                    pass
         exit_code = process.wait()
     seconds = time.monotonic() - start
     make_reports.write_environment(scenario, started, REPORT)
@@ -83,11 +86,22 @@ def run(scenario):
 
 
 def main(arguments):
+    # Windows: when the output goes to a pipe (PyCharm, CI) the console code page cannot show characters
+    # like ▲ → – . They are replaced instead of stopping the run (the files keep the real characters).
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     choice = arguments[0] if arguments else selected_scenario()
     if choice not in ("smoke", "full", "both"):
         sys.exit(f"Unknown scenario {choice!r}. Use: smoke, full or both")
-    rows = [run(s) for s in (["smoke", "full"] if choice == "both" else [choice])]
-    report = make_reports.build_report(REPORT)
+    rows = []
+    try:
+        for scenario in (["smoke", "full"] if choice == "both" else [choice]):
+            rows.append(run(scenario))
+    finally:
+        report = make_reports.build_report(REPORT)       # the report is written in any case
     print("\n===== SUMMARY =====")
     for scenario, status, seconds in rows:
         print(f"{status.upper():8} {scenario:6} {seconds:6.1f} s")

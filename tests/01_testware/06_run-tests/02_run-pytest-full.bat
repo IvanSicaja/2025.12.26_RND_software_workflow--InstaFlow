@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================================
-REM  02 - pytest FULL test of InstaFlow (all 65 test cases)
+REM  02 - pytest FULL test of InstaFlow (all 69 test cases)
 REM  Report:  tests\01_testware\07_reports\01_report-pytest\report.html (opens at the end)
 REM  Start by double-click or from cmd. Add "nopause" to skip the pause and the report (CI).
 REM  Do not use mouse/keyboard while the exe test cases run (about 2 minutes).

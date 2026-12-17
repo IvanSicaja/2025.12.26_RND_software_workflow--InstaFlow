@@ -1,0 +1,35 @@
+{
+  "scenario": "full",
+  "started": "2026-12-16T09:25:53+01:00",
+  "finished": "2026-12-16T09:30:17+01:00",
+  "tester": "Sicaja",
+  "computer": "Lenovo-IdeaPad-L340-15IRH-Gaming-81LK0060SC-19-12-20",
+  "operating_system": "Windows-10-10.0.19045-SP0",
+  "python": "3.11.9",
+  "packages": {
+    "pytest": "9.2.0",
+    "PyQt6": "6.12.0",
+    "PyQt6-Qt6": "6.12.0",
+    "rawpy": "0.28.0",
+    "numpy": "2.4.6",
+    "Pillow": "11.3.0",
+    "openpyxl": "3.1.5",
+    "pywinauto": "0.6.9"
+  },
+  "test_objects": {
+    "source": {
+      "file": "main/python/main.py",
+      "sha256": "d82d719e173dfc89afc635430977b08d98d753a4a5db14052f70dce50aacde62",
+      "size": 90548
+    },
+    "exe": {
+      "file": "publish/python-windows/InstaFlow.exe",
+      "sha256": "a2338e1be4986191be98920ba2081dd7c01d49c21ea5947428dabd83af357b11",
+      "size": 48528952
+    }
+  },
+  "specifications": {
+    "tests/01_testware/01_pytest/00_test-specifications/00_test-specification_main.csv": "bf16293375a79fda4d598ccb77038048cb0986d1749b61c43f06c17216e8b85d",
+    "tests/00_test-basis/00_software-requirements-specification.xlsx": "b8ac9dbb4f4b754177b31cac727bfbcde6b12ad77469bc3cb2a94555df76afd9"
+  }
+}

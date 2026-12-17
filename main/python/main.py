@@ -630,8 +630,8 @@ class ImageSorterApp(QMainWindow):
         self.folder_rows_layout.setSpacing(4)
         left_panel.addWidget(self.folder_rows_container)
 
-        default_names = ['', '', '', '', '', '', '']
-        for i in range(7):
+        default_names = ['', '', '', '', '']   # 5 rows at start: the left panel fits without scrolling
+        for i in range(5):
             self._add_folder_row(default_names[i])
 
         self.add_row_btn = QPushButton('\uff0b  Add another key\u2013folder pair')

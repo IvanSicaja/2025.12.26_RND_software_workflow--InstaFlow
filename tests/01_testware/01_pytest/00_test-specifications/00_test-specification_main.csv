@@ -355,10 +355,12 @@ TC-05 Formats, aspect ratios, special names and broken files;REQ-02, REQ-21;smok
 ;;;;;check_preview;240x320;;AC-02.3
 ;;;;;check_preview_fits;;;AC-21.1
 ;;;;;check_app_alive;;;
-TC-06 Custom target folder, key–folder rows and Create Folders;REQ-13, REQ-14, REQ-15, REQ-16;smoke;source;;create_test_data;photos;;
+TC-06 Custom target folder, key–folder rows, Create Folders, left panel without scrolling;REQ-13, REQ-14, REQ-15, REQ-16, REQ-24;smoke;source;;create_test_data;photos;;
 ;;;;;create_folder;sorted;;
 ;;;;;start_app;;;
-;;;;;check_rows;1=, 2=, 3=, 4=, 5=, 6=, 7=;;AC-14.1
+;;;;;check_rows;1=, 2=, 3=, 4=, 5=;;AC-14.1
+;;;;;resize_window;1600x1000;;
+;;;;;check_left_panel_scroll;none;;AC-24.1
 ;;;;;open_folder;photos;;
 ;;;;;set_same_folder;off;;
 ;;;;;check_editable;target_path;;AC-13.2
@@ -377,8 +379,9 @@ TC-06 Custom target folder, key–folder rows and Create Folders;REQ-13, REQ-14,
 ;;;;;press;1;;
 ;;;;;check_dialog;Folder Does Not Exist;"The folder ""Holiday"" does not exist yet in: photos Create it now and continue?";AC-13.3
 ;;;;;check_folder_missing;photos/Holiday;;AC-13.3
-;;;;;click;add_row;3;
+;;;;;click;add_row;5;
 ;;;;;check_rows;1=Holiday, 2=, 3=, 4=, 5=, 6=, 7=, 8=, 9=, 0=;;AC-14.1
+;;;;;check_left_panel_scroll;visible;;AC-24.2
 ;;;;;click;add_row;;
 ;;;;;check_row;11;q |;AC-14.1
 ;;;;;click_row;11;remove;
@@ -830,7 +833,7 @@ TC-26 Copy one image into several folders;REQ-07, REQ-17;full;source;;create_tes
 TC-27 Copy with the key of the 11th row (q);REQ-07, REQ-14;full;source;;create_test_data;photos;;
 ;;;;;start_app;;;
 ;;;;;open_folder;photos;;
-;;;;;click;add_row;4;
+;;;;;click;add_row;6;
 ;;;;;check_row;11;q |;AC-14.1
 ;;;;;set_folder_name;11;Quick;
 ;;;;;answer_dialog;Yes;;
@@ -928,12 +931,12 @@ TC-33 Empty folder name: no operation in COPY and MOVE, unknown key ignored;REQ-
 ;;;;;press;1;;
 ;;;;;check_dialog;Empty Name;Folder name is empty. Set a name first.;AC-11.1
 ;;;;;click;mode;;
-;;;;;press;7;;
+;;;;;press;5;;
 ;;;;;check_dialog;Empty Name;Folder name is empty. Set a name first.;AC-11.1
 ;;;;;check_file_unchanged;photos/a_landscape_4x3.jpg;;AC-11.1
 ;;;;;check_image_count;8;;AC-11.1
 ;;;;;check_log_entries;photos;0;AC-11.1
-;;;;;press;8;;
+;;;;;press;6;;
 ;;;;;check_no_dialog;;;AC-11.1
 ;;;;;check_text;status;Ready — press a key (1–0, Q, W…) to sort the current image;AC-11.1
 TC-34 Delete: the default answer is No (key D and Delete button);REQ-12;full;source;;create_test_data;photos;;
@@ -1038,9 +1041,10 @@ TC-40 Browse dialog cancelled keeps the custom target;REQ-13, REQ-19;full;source
 ;;;;;check_dialog;Folder Does Not Exist;"The folder ""Kept"" does not exist yet in: sorted Create it now and continue?";AC-13.2
 ;;;;;check_copy;sorted/Kept/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-13.2
 TC-41 Keys of added rows: 1–9, 0, q–p, a–l, y–m;REQ-14;full;source;;start_app;;;
-;;;;;check_rows;1=, 2=, 3=, 4=, 5=, 6=, 7=;;AC-14.1
-;;;;;click;add_row;29;
+;;;;;check_rows;1=, 2=, 3=, 4=, 5=;;AC-14.1
+;;;;;click;add_row;31;
 ;;;;;check_row_count;36;;AC-14.1
+;;;;;check_row;6;6 |;AC-14.1
 ;;;;;check_row;8;8 |;AC-14.1
 ;;;;;check_row;10;0 |;AC-14.1
 ;;;;;check_row;11;q |;AC-14.1
@@ -1056,9 +1060,7 @@ TC-41 Keys of added rows: 1–9, 0, q–p, a–l, y–m;REQ-14;full;source;;star
 ;;;;;set_folder_name;1;One;
 ;;;;;set_folder_name;3;Three;
 ;;;;;click_row;2;remove;
-;;;;;check_rows;1=One, 2=Three, 3=, 4=, 5=, 6=;;AC-14.4
-;;;;;click_row;1;remove;
-;;;;;click_row;1;remove;
+;;;;;check_rows;1=One, 2=Three, 3=, 4=;;AC-14.4
 ;;;;;click_row;1;remove;
 ;;;;;click_row;1;remove;
 ;;;;;click_row;1;remove;
@@ -1112,15 +1114,15 @@ TC-45 Reorder rows with ▲ / ▼ (name and key travel together);REQ-14;full;sou
 ;;;;;set_folder_name;1;First;
 ;;;;;set_folder_name;2;Second;
 ;;;;;click_row;2;up;
-;;;;;check_rows;1=Second, 2=First, 3=, 4=, 5=, 6=, 7=;;AC-14.5
+;;;;;check_rows;1=Second, 2=First, 3=, 4=, 5=;;AC-14.5
 ;;;;;click_row;1;down;
-;;;;;check_rows;1=First, 2=Second, 3=, 4=, 5=, 6=, 7=;;AC-14.5
+;;;;;check_rows;1=First, 2=Second, 3=, 4=, 5=;;AC-14.5
 TC-46 A custom key is kept when rows are added or removed;REQ-14;full;source;BUG-03: _refresh_key_labels() resets every key that is in the default key sequence (all digits and letters);start_app;;;
 ;;;;;set_key;1;x;
 ;;;;;check_row;1;x |;AC-14.3
 ;;;;;click;add_row;;
 ;;;;;check_row;1;x |;AC-14.3
-;;;;;click_row;8;remove;
+;;;;;click_row;6;remove;
 ;;;;;check_row;1;x |;AC-14.3
 TC-47 Load existing sub-folders: A–Z, hidden folders and files ignored;REQ-15;full;source;;create_test_data;photos;;
 ;;;;;create_folder;photos/beta;;
@@ -1138,7 +1140,7 @@ TC-47 Load existing sub-folders: A–Z, hidden folders and files ignored;REQ-15;
 TC-48 Load sub-folders before a folder is opened;REQ-15;full;source;;start_app;;;
 ;;;;;click;load_subfolders;;
 ;;;;;check_dialog;No Folder;Please open a folder first.;AC-15.2
-;;;;;check_rows;1=, 2=, 3=, 4=, 5=, 6=, 7=;;AC-15.2
+;;;;;check_rows;1=, 2=, 3=, 4=, 5=;;AC-15.2
 TC-49 Load sub-folders: target without sub-folders gives one empty row;REQ-15;full;source;;create_test_data;single;;
 ;;;;;start_app;;;
 ;;;;;open_folder;single;;
@@ -1488,3 +1490,100 @@ TC-64 Mark Folder as Sorted: a target folder inside the source moves along, an o
 ;;;;;check_folder_list;nested;sub_a_SORTED, sub_b, Sub_C;AC-23.2
 ;;;;;open_folder;nested;;
 ;;;;;check_image_list;root.jpg, sub_a_SORTED/a1.jpg, sub_a_SORTED/deep/x/y/z/deep.png, sub_b/a1.jpg, Sub_C/b.jpg;;AC-01.1, AC-23.2
+TC-66 Stress: 2 000 random user operations on three data sets, integrity after every one;REQ-18, REQ-21, REQ-23;full;source;;create_test_data;photos;;
+;;;;;create_folder;photos/A;;
+;;;;;create_folder;photos/B;;
+;;;;;create_test_data;names;;
+;;;;;create_folder;names/A;;
+;;;;;create_folder;names/B;;
+;;;;;create_test_data;nested;;
+;;;;;create_folder;nested/A;;
+;;;;;create_folder;nested/B;;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 2 subfolder(s) — 2 key–folder pair(s) created.;
+;;;;;click;add_row;2;
+;;;;;set_folder_name;4;C;
+;;;;;check_rows;1=A, 2=B, 3=, 4=C;;
+;;;;;random_operations;700;1;AC-18.1, AC-18.5
+;;;;;open_folder;names;;
+;;;;;random_operations;700;2;AC-18.1, AC-21.2
+;;;;;open_folder;nested;;
+;;;;;random_operations;600;3;AC-18.1, AC-23.2
+;;;;;check_no_data_loss;;;AC-18.1
+;;;;;check_no_exception;;;AC-18.5
+;;;;;check_no_violation;;;AC-18.4
+TC-67 Stress: 1 000 images moved into 5 folders - every file exactly once, within time;REQ-08, REQ-18, REQ-21;full;source;;create_test_data;thousand;;
+;;;;;create_folder;thousand/F1;;
+;;;;;create_folder;thousand/F2;;
+;;;;;create_folder;thousand/F3;;
+;;;;;create_folder;thousand/F4;;
+;;;;;create_folder;thousand/F5;;
+;;;;;start_app;;;
+;;;;;open_folder;thousand;;
+;;;;;check_duration_below;;20;AC-21.3
+;;;;;check_image_count;1000;;AC-21.3
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 5 subfolder(s) — 5 key–folder pair(s) created.;
+;;;;;click;mode;;
+;;;;;press;1;200;
+;;;;;check_duration_below;;60;AC-21.3
+;;;;;press;2;200;
+;;;;;check_duration_below;;60;AC-21.3
+;;;;;press;3;200;
+;;;;;check_duration_below;;60;AC-21.3
+;;;;;press;4;200;
+;;;;;check_duration_below;;60;AC-21.3
+;;;;;press;5;200;
+;;;;;check_duration_below;;60;AC-21.3
+;;;;;check_image_count;0;;AC-08.3
+;;;;;check_text;status;No more images to sort in the source folder.;AC-08.4
+;;;;;check_file_count;thousand/F1;200;AC-08.1
+;;;;;check_file_count;thousand/F2;200;AC-08.1
+;;;;;check_file_count;thousand/F3;200;AC-08.1
+;;;;;check_file_count;thousand/F4;200;AC-08.1
+;;;;;check_file_count;thousand/F5;200;AC-08.1
+;;;;;check_moved;thousand/F1/img_0001.png;thousand/img_0001.png;AC-08.2
+;;;;;check_moved;thousand/F5/img_1000.png;thousand/img_1000.png;AC-08.2
+;;;;;check_log_entries;thousand;10;AC-18.1
+;;;;;check_no_data_loss;exactly once;;AC-18.1
+TC-68 Crash safety: app killed hard 10x while sorting 1 000 images;REQ-18;full;source;;create_test_data;thousand;;
+;;;;;create_folder;sorted/A;;
+;;;;;create_folder;sorted/B;;
+;;;;;create_folder;sorted/C;;
+;;;;;create_folder;sorted/D;;
+;;;;;create_folder;sorted/E;;
+;;;;;kill_during_sorting;thousand;sorted, 10;AC-18.3
+;;;;;check_file_count;thousand;0;AC-18.3
+;;;;;check_file_total;sorted;1000;AC-18.3
+;;;;;check_no_data_loss;exactly once;;AC-18.1, AC-18.3
+"TC-69 Left panel: no scroll bar with the 5 start rows; it appears and disappears with the rows";REQ-14, REQ-24;full;source;;create_test_data;photos;;
+;;;;;create_folder;photos/Alpha;;
+;;;;;create_folder;photos/Beta;;
+;;;;;create_folder;photos/Gamma;;
+;;;;;start_app;;;
+;;;;;check_row_count;5;;AC-14.1
+;;;;;check_rows;1=, 2=, 3=, 4=, 5=;;AC-14.1
+;;;;;resize_window;1600x1000;;
+;;;;;check_left_panel_scroll;none;;AC-24.1
+;;;;;resize_window;1920x1009;;
+;;;;;check_left_panel_scroll;none;;AC-24.1
+;;;;;click;add_row;2;
+;;;;;check_row_count;7;;AC-14.1
+;;;;;check_left_panel_scroll;visible;;AC-24.2
+;;;;;click_row;7;remove;
+;;;;;click_row;6;remove;
+;;;;;check_left_panel_scroll;none;;AC-24.2
+;;;;;resize_window;1400x800;;
+;;;;;check_left_panel_scroll;visible;;AC-24.2
+;;;;;resize_window;1600x1000;;
+;;;;;check_left_panel_scroll;none;;AC-24.2
+;;;;;open_folder;photos;;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 3 subfolder(s) — 3 key–folder pair(s) created.;
+;;;;;check_rows;1=Alpha, 2=Beta, 3=Gamma;;AC-24.1
+;;;;;check_left_panel_scroll;none;;AC-24.1
+;;;;;check_enabled;mark_sorted;;AC-24.1
+;;;;;press;3;;
+;;;;;check_copy;photos/Gamma/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;

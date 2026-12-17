@@ -65,8 +65,12 @@ def write_environment(scenario, started, report_folder=REPORT):
                          for name, path in TEST_OBJECTS.items()},
         "specifications": {p.relative_to(ROOT).as_posix(): sha256(p) for p in (SPEC_FILE, SRS_FILE) if p.exists()},
     }
-    (report_folder / f"environment_{scenario}.json").write_text(json.dumps(record, indent=2, ensure_ascii=False),
-                                                               encoding="utf-8")
+    text = json.dumps(record, indent=2, ensure_ascii=False)
+    (report_folder / f"environment_{scenario}.json").write_text(text, encoding="utf-8")
+    (report_folder / "environment.json").write_text(text, encoding="utf-8")          # latest run (original name)
+    (report_folder / "app-under-test.txt").write_text(
+        "\n".join(f"{name}: {o['file']}  (SHA-256 {o['sha256']})" for name, o in record["test_objects"].items()) + "\n",
+        encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------
@@ -75,9 +79,9 @@ def write_environment(scenario, started, report_folder=REPORT):
 def step_lines(text):
     steps = []
     for line in (text or "").splitlines():
-        if line.startswith("STEP "):
-            try:
-                steps.append(json.loads(line[5:]))
+        if "STEP {" in line:
+            try:      # first JSON object of the line; anything a background thread printed after it is ignored
+                steps.append(json.JSONDecoder().raw_decode(line[line.index("STEP {") + 5:])[0])
             except ValueError:
                 pass
     return steps

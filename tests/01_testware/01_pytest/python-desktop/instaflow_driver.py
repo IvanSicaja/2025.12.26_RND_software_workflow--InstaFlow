@@ -724,6 +724,18 @@ class SourceDriver(BaseDriver):
         self.note(actual)
         assert actual == target, f"thumbnails {actual}, expected {target}"
 
+    def check_left_panel_scroll(self, target, value=""):
+        """target = 'none' (everything fits, no scroll bar) or 'visible' (scroll bar shown)."""
+        w = self.require_window()
+        self.pump(20)
+        bar = w._left_scroll.verticalScrollBar()
+        content = w._left_scroll.widget().height()
+        port = w._left_scroll.viewport().height()
+        visible = bar.isVisible() and bar.maximum() > 0
+        self.note(f"window {w.width()}x{w.height()}, panel content {content} px, visible area {port} px, "
+                  f"scroll bar {'visible' if visible else 'none'}")
+        assert visible == (target == "visible"), f"scroll bar is {'visible' if visible else 'not shown'}, expected {target}"
+
     def check_row_count(self, target, value=""):
         count = len(self.require_window().folder_rows_widgets)
         assert count == int(target), f"{count} rows, expected {target}"
@@ -786,7 +798,7 @@ class SourceDriver(BaseDriver):
 
     # ---- random operations (monkey test with an oracle after every single step) ----------------
     RANDOM_DIALOGS = {"Folder Does Not Exist", "File Exists", "Delete Image", "Empty Name", "No Images",
-                      "Subfolders Loaded"}
+                      "Subfolders Loaded", "Mark Folder as Sorted", "Already Sorted", "Name Exists"}
 
     def random_operations(self, target, value):
         """target = number of operations, value = random seed (reproducible).
@@ -799,12 +811,14 @@ class SourceDriver(BaseDriver):
         source = self.rel(w.current_folder)
         keys = [w._get_effective_key(i) for i in range(len(w.folder_inputs))]
         operations = ["Right"] * 6 + ["Left"] * 3 + ["sort"] * 8 + ["delete"] * 2 + ["mode"] + ["rotate"] * 2 + \
-                     ["zoom"] + ["reopen"]
+                     ["zoom"] + ["reopen"] + ["mark"]
         counts = Counter()
 
         def answer(title):
             if title == "Delete Image":
                 return rnd.choice(["Yes", "No", "No"])
+            if title == "Mark Folder as Sorted":
+                return rnd.choice(["Yes", "Cancel", "Cancel", "Cancel"])
             return rnd.choice(["Yes", "Yes", "Cancel"])
         self.random_answer = answer
         try:
@@ -825,6 +839,9 @@ class SourceDriver(BaseDriver):
                     self.zoom(rnd.choice(["in", "out"]), str(rnd.randint(1, 3)))
                 elif operation == "reopen":
                     self.open_folder(source)
+                elif operation == "mark":
+                    self.click("mark_sorted")
+                    source = self.rel(w.current_folder)          # the folder may now be <name>_SORTED
                 for dialog in self.dialogs[self.checked_dialogs:]:
                     assert dialog["title"] in self.RANDOM_DIALOGS, \
                         f"operation {number} ({operation}): unexpected message [{dialog['title']}] {self.show(dialog['text'])}"

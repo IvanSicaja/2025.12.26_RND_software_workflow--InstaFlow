@@ -19,6 +19,7 @@ Data sets (folder name = data set name, used in the CSV with:  create_test_data 
     single      exactly one image
     pair        exactly two images
     many        300 small images (performance)
+    thousand    1 000 small images (stress test)
     empty       an empty folder
     no_images   only files with unsupported extensions
     canary      files that must never be touched (they sit OUTSIDE every folder the app is given)
@@ -262,6 +263,11 @@ def build_many(folder):
         save(picture(64, 48, f"img_{number:04d}"), folder / f"img_{number:04d}.png", "PNG")
 
 
+def build_thousand(folder):
+    for number in range(1, 1001):
+        save(picture(64, 48, f"thousand_{number:04d}"), folder / f"img_{number:04d}.png", "PNG")
+
+
 def build_empty(folder):
     folder.mkdir(parents=True, exist_ok=True)
 
@@ -280,7 +286,7 @@ def build_canary(folder):
 DATASETS = {
     "photos": build_photos, "formats": build_formats, "aspect": build_aspect, "names": build_names,
     "nested": build_nested, "edge": build_edge, "raw": build_raw, "single": build_single, "pair": build_pair,
-    "many": build_many, "empty": build_empty, "no_images": build_no_images, "canary": build_canary,
+    "many": build_many, "thousand": build_thousand, "empty": build_empty, "no_images": build_no_images, "canary": build_canary,
 }
 
 

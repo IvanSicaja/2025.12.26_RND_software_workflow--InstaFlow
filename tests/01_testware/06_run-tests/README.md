@@ -3,8 +3,8 @@
 | File | Does | Report |
 |---|---|---|
 | `00_install-test-requirements.bat` | installs `../01_pytest/requirements.txt` (once, or after an update) | – |
-| `01_run-pytest-smoke.bat` | smoke test: 13 of 65 test cases (20 %), all requirements | `../07_reports/01_report-pytest/report.html` |
-| `02_run-pytest-full.bat` | full test: all 65 test cases | same report (both runs side by side) |
+| `01_run-pytest-smoke.bat` | smoke test: 13 of 69 test cases (19 %), all requirements | `../07_reports/01_report-pytest/report.html` |
+| `02_run-pytest-full.bat` | full test: all 69 test cases (incl. stress tests) | same report (both runs side by side) |
 | `00_select-scenario.ini` | default scenario for `python run_tests.py` without argument | – |
 | `run_tests.py` | does the work: `python run_tests.py smoke` / `full` / `both` | |
 | `make_reports.py` | builds `report.html` from the result files (run alone to rebuild) | |

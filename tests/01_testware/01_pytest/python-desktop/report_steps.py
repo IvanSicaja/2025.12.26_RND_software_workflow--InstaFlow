@@ -6,6 +6,7 @@ make_reports.py builds the step tables of report.html from it. If a step fails, 
 the test case are printed as "not executed", so the report always shows the whole test case.
 """
 import json
+import sys
 import time
 from contextlib import contextmanager
 from datetime import datetime
@@ -27,7 +28,7 @@ EXPECTED = {
     "check_row": "{value}", "check_rows": "{target}", "check_row_editing": "editing {value}", "check_setting": "{value}",
     "check_app_alive": "running", "check_window_title": "{target}", "check_exe_present": "file exists",
     "check_exe_windows_gui_x64": "64-bit Windows GUI program", "check_exe_built_from_source": "identical program code",
-    "kill_during_sorting": "no file lost, none duplicated after every kill", "check_program": "{value}",
+    "kill_during_sorting": "no file lost, none duplicated after every kill", "check_program": "{value}", "check_left_panel_scroll": "scroll bar: {target}",
     "check_same_files": "same files, content and time stamps as {target}",
     "start_as_program": "program reaches its event loop", "auto": "ok",
 }
@@ -41,7 +42,10 @@ def record(test, requirement, scenario, test_object, number, action, target, val
 
 
 def emit(entry):
-    print("STEP " + json.dumps(entry, ensure_ascii=False), flush=True)
+    # one single write, starting and ending with a line break: output of the app's background
+    # threads (e.g. a RAW decoder message) can never end up inside a STEP line
+    sys.stdout.write("\nSTEP " + json.dumps(entry, ensure_ascii=False) + "\n")
+    sys.stdout.flush()
 
 
 @contextmanager

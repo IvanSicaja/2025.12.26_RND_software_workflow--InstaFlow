@@ -42,13 +42,13 @@ git status
 git log --oneline
 
 git commit -m "
-v1.7.3
+v1.7.4 - .exe release | gamma
 
 ### TODOs / To Fix
 
 ### Fixed / Improved
-- added button to mark the opened root folder as sorted by appending _SORTED to its name
-- updated existing PyTest suite to cover the new sorted folder marking feature
+- .exe built
+- test are dont for the old .exe in order to see the test automation results
 
 ### Added / New Features
 

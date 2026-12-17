@@ -7,7 +7,7 @@ the Python code only executes them. To change or add a test, edit the CSV – no
 ```
 01_pytest/
 ├── 00_test-specifications/
-│   └── 00_test-specification_main.csv   the test database: 65 test cases, 1 489 steps
+│   └── 00_test-specification_main.csv   the test database: 69 test cases, 1 588 steps
 ├── requirements.txt                     packages (pinned, all with Windows wheels for Python 3.11)
 └── python-desktop/
     ├── test_instaflow.py                reads the CSV, one pytest test per test case + testware check TW-01
@@ -25,8 +25,8 @@ the Python code only executes them. To change or add a test, edit the CSV – no
 ## Two scenarios (80/20 rule)
 | Scenario | Test cases | Requirements | Acceptance criteria | Code coverage main.py* | Time |
 |---|---|---|---|---|---|
-| **smoke** | 13 of 65 (20 %) | 23 / 23 (100 %) | 71 / 78 (91 %) | ≈ 90 % of the lines | ≈ 12 s + ≈ 1 min exe |
-| **full** | 65 (100 %) | 23 / 23 | 78 / 78 (100 %) | ≈ 94 % of the lines | ≈ 22 s + ≈ 2 min exe |
+| **smoke** | 13 of 69 (19 %) | 24 / 24 (100 %) | 73 / 80 (91 %) | ≈ 90 % of the lines | ≈ 12 s + ≈ 1 min exe |
+| **full** | 69 (100 %) | 24 / 24 | 80 / 80 (100 %) | ≈ 94 % of the lines | ≈ 35 s + ≈ 2 min exe |
 
 \* measured headless; the rest is mainly unreachable code (see "Known defects", BUG-07) and the `__main__` block,
 which runs in its own process (TC-09 start test).
@@ -47,6 +47,7 @@ pytest --scenario full                  # every test case (default)
 pytest -k "TC-07"                       # one test case
 pytest --show-app -k "TC-01"            # watch the app while the test runs (source test cases)
 ```
+Every run - also a direct `pytest` run - writes `report.html` into `tests/01_testware/07_reports/01_report-pytest/`.
 
 ## The test database (CSV, `;`-separated, UTF-8 – open in Excel, save as "CSV UTF-8")
 `test_case ; requirement ; scenario ; test_object ; known_defect ; action ; target ; value ; acceptance_criterion`
@@ -97,7 +98,8 @@ use `/`. Texts are compared with normalised white space; absolute sandbox paths 
 | `check_preview` | `WxH` / `empty` | | pixel size of the previewed image |
 | `check_preview_fits` · `check_rotation` · `check_zoom` | · degrees · factor | | whole image visible · rotation · zoom vs. fitted |
 | `check_thumbnails` | `--###` | | 5 thumbnails, `#` shown, `-` empty |
-| `check_rows` / `check_row` / `check_row_count` / `check_row_editing` | | | key–folder rows |
+| `check_rows` / `check_row` / `check_row_count` / `check_row_editing` | | | key–folder rows (5 at start) |
+| `check_left_panel_scroll` | `none` / `visible` | | scroll bar of the left panel |
 | `check_mode` · `check_style` · `check_enabled`/`disabled` · `check_readonly`/`editable` | | | |
 | `check_setting` · `check_folder_dialog_start` | key · folder | value | remembered folders |
 | `check_exe_present` · `check_exe_windows_gui_x64` · `check_exe_built_from_source` | exe | source | the release file |
@@ -105,6 +107,13 @@ use `/`. Texts are compared with normalised white space; absolute sandbox paths 
 
 After the last step four automatic checks run in every test case: no unhandled exception, no file operation
 outside the allowed folders, every app message verified, no file lost or corrupted.
+
+## Stress tests (full scenario)
+* TC-66: 2 000 random user operations on three data sets (incl. Unicode names, sub-folders, Mark Folder as Sorted),
+  data integrity proven after EVERY single operation.
+* TC-67: 1 000 images moved into 5 folders – every file exactly once, byte-identical, within time limits.
+* TC-68: the app is killed hard 10 times while sorting 1 000 images – after every kill every file is complete, exactly once.
+* TC-12 (smoke): 300 random operations · TC-08 (smoke): 3 hard kills with 300 images.
 
 ## Data safety – how the tests protect your files
 * **Test data is generated**, never taken from your folders (`data_factory.py`). Every test case gets a NEW sandbox
@@ -125,7 +134,7 @@ outside the allowed folders, every app message verified, no file lost or corrupt
 `photos` (8 formats/ratios + non-images) · `formats` (all 40 supported extensions + 6 unsupported) · `aspect`
 (1×1 px, 40:1, 1:40, 24 MP, 16:9, 9:16, 3:2, 2:3) · `names` (Unicode, emoji, spaces, 112-char name, upper-case
 extensions) · `nested` (5 levels, same name twice) · `edge` (0 bytes, corrupt, truncated) · `raw` (real DNG RAW files,
-one named .arw, one broken) · `single` · `pair` · `many` (300 images) · `empty` · `no_images` · `canary` (must never change).
+one named .arw, one broken) · `single` · `pair` · `many` (300 images) · `thousand` (1 000 images, stress) · `empty` · `no_images` · `canary` (must never change).
 
 ## Known defects (found by this automation – marked in the CSV, test cases are expected to fail)
 | ID | Test case | Defect |
