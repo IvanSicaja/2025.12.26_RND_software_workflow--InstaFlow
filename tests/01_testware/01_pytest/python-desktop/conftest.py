@@ -34,8 +34,6 @@ def pytest_addoption(parser):
                      help="show the app windows of the source tests (default: headless)")
 
 
-REPORT = HERE.parents[1] / "07_reports" / "01_report-pytest"
-SCENARIO_NUMBER = {"smoke": "01", "full": "02"}
 STARTED = {}
 
 
@@ -45,33 +43,28 @@ def pytest_configure(config):
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
     os.environ.setdefault("QT_LOGGING_RULES", "qt.qpa.*=false")
     # Started directly (PyCharm run button, "pytest" in a terminal) and not by run_tests.py:
-    # write the results into 07_reports/01_report-pytest as well, so report.html is always there.
+    # the results get their own run folder in 07_reports/01_report-pytest/runs as well (nothing is overwritten).
     if getattr(config.option, "xmlpath", None) is None and not hasattr(config, "workerinput"):
         from datetime import datetime
+        sys.path.insert(0, str(HERE.parents[1] / "06_run-tests"))
+        import make_reports
         scenario = config.getoption("--scenario")
-        REPORT.mkdir(parents=True, exist_ok=True)
-        stale = [REPORT / f"coverage_{scenario}.json", REPORT / f".coverage_{scenario}"]   # no coverage in this run
-        for path in stale:
-            if path.is_file():
-                path.unlink()
-        if (REPORT / f"coverage_{scenario}").is_dir():
-            import shutil
-            shutil.rmtree(REPORT / f"coverage_{scenario}")
-        config.option.xmlpath = str(REPORT / f"python-desktop_{SCENARIO_NUMBER[scenario]}_{scenario}.xml")
-        config.inicfg["junit_logging"] = "system-out"
-        STARTED.update(scenario=scenario, time=datetime.now().astimezone().isoformat(timespec="seconds"))
+        make_reports.import_old_results()
+        folder, prefix = make_reports.new_run_folder(scenario)
+        config.option.xmlpath = str(folder / f"{prefix}_python-desktop_{make_reports.SCENARIO_NUMBER[scenario]}_{scenario}.xml")
+        STARTED.update(scenario=scenario, folder=folder, prefix=prefix,
+                       time=datetime.now().astimezone().isoformat(timespec="seconds"))
 
 
 def pytest_unconfigure(config):
-    """After a direct run: test record + report.html (the JUnit XML is complete at this point)."""
+    """After a direct run: test record, report of the run, history and comparison."""
     if not STARTED:
         return
     try:
-        sys.path.insert(0, str(HERE.parents[1] / "06_run-tests"))
         import make_reports
-        make_reports.write_environment(STARTED["scenario"], STARTED["time"], REPORT)
-        report = make_reports.build_report(REPORT)
-        print(f"\nReport: {report}")
+        make_reports.write_environment(STARTED["scenario"], STARTED["time"], STARTED["folder"], STARTED["prefix"])
+        history, report = make_reports.finish_run(STARTED["folder"])
+        print(f"\nReport of this run: {report}\nHistory (all runs): {history}")
     except Exception as error:                      # reporting must never hide the test result
         print(f"\nReport could not be written: {error}")
 

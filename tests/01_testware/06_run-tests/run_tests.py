@@ -1,21 +1,21 @@
 """Runs the InstaFlow test automation (pytest) and writes the reports.
 
-    python run_tests.py smoke       smoke test  (20 % of the test cases, ≥ 80 % of the acceptance criteria)
-    python run_tests.py full        full test   (every test case)
+    python run_tests.py smoke       smoke test  (about 20 % of the test cases, ≥ 80 % of the acceptance criteria)
+    python run_tests.py full        full test   (every test case, incl. stress tests)
     python run_tests.py both        smoke, then full
     python run_tests.py             scenario from 00_select-scenario.ini
 
-Results:  ../07_reports/01_report-pytest/report.html   (open this)
-          ../07_reports/01_report-pytest/python-desktop_<nn>_<scenario>.xml   (JUnit XML, for CI servers)
-          ../07_reports/01_report-pytest/coverage_<scenario>/index.html       (code coverage of main.py)
+Every run gets its own folder - NOTHING is overwritten or deleted, the history keeps growing:
+    ../07_reports/01_report-pytest/report.html                         history: all runs side by side  (open this)
+    ../07_reports/01_report-pytest/runs/<date_time>_<scenario>/       everything of one run, file names start with the time stamp
+    ../07_reports/06_report-comparison/comparison-report.html         all testing tools side by side
 Exit code 0 = everything passed (known defects count as expected), 1 = at least one failure.
 
-Data safety: the tests only work in pytest's temporary folders (generated test data). This script only
-deletes the previous result files of the SAME scenario in the report folder - nothing else.
+Data safety: the tests only work in pytest's temporary folders (generated test data). This script never deletes
+anything; results of earlier versions lying directly in 01_report-pytest are moved into run folders.
 """
 import importlib.util
 import os
-import shutil
 import subprocess
 import sys
 import time
@@ -26,10 +26,10 @@ import make_reports
 
 TESTS = Path(__file__).resolve().parents[1]
 ROOT = TESTS.parents[1]
-REPORT = TESTS / "07_reports" / "01_report-pytest"
+REPORT = make_reports.REPORT
 SUITE = TESTS / "01_pytest" / "python-desktop"
 SETTINGS = Path(__file__).resolve().parent / "00_select-scenario.ini"
-SCENARIOS = {"smoke": "01", "full": "02"}
+SCENARIOS = make_reports.SCENARIO_NUMBER
 
 
 def selected_scenario():
@@ -41,48 +41,38 @@ def selected_scenario():
     return choice or "smoke"
 
 
-def previous_results(scenario):
-    """Exactly the result files of one scenario - the only files this script ever deletes."""
-    number = SCENARIOS[scenario]
-    return [REPORT / f"python-desktop_{number}_{scenario}.xml", REPORT / f"environment_{scenario}.json",
-            REPORT / f"coverage_{scenario}.json", REPORT / f"coverage_{scenario}", REPORT / f"console_{scenario}.txt",
-            REPORT / f".coverage_{scenario}"]
-
-
 def run(scenario):
     number = SCENARIOS[scenario]
-    REPORT.mkdir(parents=True, exist_ok=True)
-    for path in previous_results(scenario):
-        if path.is_dir():
-            shutil.rmtree(path)
-        elif path.exists():
-            path.unlink()
+    folder, prefix = make_reports.new_run_folder(scenario)
     command = [sys.executable, "-m", "pytest", "--scenario", scenario, "-o", "junit_logging=system-out",
-               f"--junitxml={REPORT / f'python-desktop_{number}_{scenario}.xml'}", "-q"]
+               f"--junitxml={folder / f'{prefix}_python-desktop_{number}_{scenario}.xml'}", "-q"]
     if importlib.util.find_spec("pytest_cov"):
         command += [f"--cov={ROOT / 'main' / 'python'}", "--cov-branch",
-                    f"--cov-report=json:{REPORT / f'coverage_{scenario}.json'}",
-                    f"--cov-report=html:{REPORT / f'coverage_{scenario}'}", "--cov-report=term"]
-    print(f"\n===== InstaFlow | pytest | scenario {scenario} =====", flush=True)
+                    f"--cov-report=json:{folder / f'{prefix}_coverage.json'}",
+                    f"--cov-report=html:{folder / f'{prefix}_coverage'}", "--cov-report=term"]
+    print(f"\n===== InstaFlow | pytest | scenario {scenario} | {folder.name} =====", flush=True)
     started = datetime.now().astimezone().isoformat(timespec="seconds")
     start = time.monotonic()
-    with open(REPORT / f"console_{scenario}.txt", "w", encoding="utf-8") as console:
-        process = subprocess.Popen(command, cwd=SUITE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                   text=True, encoding="utf-8", errors="replace",
-                                   env={**os.environ, "PYTHONIOENCODING": "utf-8",
-                                        "COVERAGE_FILE": str(REPORT / f".coverage_{scenario}")})
-        for line in process.stdout:
-            console.write(line)
-            if not line.startswith("STEP ") and line.strip():   # the step log goes to the report, not to the screen
-                try:
-                    print(line, end="", flush=True)
-                except (UnicodeError, OSError):
-                    pass
-        exit_code = process.wait()
-    seconds = time.monotonic() - start
-    make_reports.write_environment(scenario, started, REPORT)
+    exit_code = 1
+    try:
+        with open(folder / f"{prefix}_console.txt", "w", encoding="utf-8") as console:
+            process = subprocess.Popen(command, cwd=SUITE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                       text=True, encoding="utf-8", errors="replace",
+                                       env={**os.environ, "PYTHONIOENCODING": "utf-8", "INSTAFLOW_RUN_FOLDER": str(folder),
+                                            "COVERAGE_FILE": str(folder / f"{prefix}_.coverage")})
+            for line in process.stdout:
+                console.write(line)
+                if not line.startswith("STEP ") and line.strip():   # the step log goes to the report, not to the screen
+                    try:
+                        print(line, end="", flush=True)
+                    except (UnicodeError, OSError):
+                        pass
+            exit_code = process.wait()
+    finally:
+        make_reports.write_environment(scenario, started, folder, prefix)
+        make_reports.finish_run(folder)                # report of the run + history + comparison - in any case
     status = "passed" if exit_code == 0 else "failed"
-    return scenario, status, seconds
+    return scenario, status, time.monotonic() - start, folder
 
 
 def main(arguments):
@@ -96,16 +86,20 @@ def main(arguments):
     choice = arguments[0] if arguments else selected_scenario()
     if choice not in ("smoke", "full", "both"):
         sys.exit(f"Unknown scenario {choice!r}. Use: smoke, full or both")
+    moved = make_reports.import_old_results()
+    if moved:
+        print("Results of earlier versions moved into the history: " + ", ".join(m.name for m in moved))
     rows = []
     try:
         for scenario in (["smoke", "full"] if choice == "both" else [choice]):
             rows.append(run(scenario))
     finally:
-        report = make_reports.build_report(REPORT)       # the report is written in any case
+        history = make_reports.build_history()
+        comparison = make_reports.build_comparison()
     print("\n===== SUMMARY =====")
-    for scenario, status, seconds in rows:
-        print(f"{status.upper():8} {scenario:6} {seconds:6.1f} s")
-    print(f"\nReport: {report}")
+    for scenario, status, seconds, folder in rows:
+        print(f"{status.upper():8} {scenario:6} {seconds:6.1f} s   {folder.name}")
+    print(f"\nHistory (all runs):  {history}\nComparison (tools):  {comparison}")
     return 1 if any(row[1] == "failed" for row in rows) else 0
 
 

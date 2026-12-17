@@ -7,7 +7,7 @@ the Python code only executes them. To change or add a test, edit the CSV – no
 ```
 01_pytest/
 ├── 00_test-specifications/
-│   └── 00_test-specification_main.csv   the test database: 69 test cases, 1 588 steps
+│   └── 00_test-specification_main.csv   the test database: 72 test cases, 1 642 steps
 ├── requirements.txt                     packages (pinned, all with Windows wheels for Python 3.11)
 └── python-desktop/
     ├── test_instaflow.py                reads the CSV, one pytest test per test case + testware check TW-01
@@ -19,14 +19,14 @@ the Python code only executes them. To change or add a test, edit the CSV – no
     ├── safety.py                        file-system guard around the app under test
     ├── data_factory.py                  generates all test data (images, names, RAW files …)
     ├── report_steps.py                  step log for the report (only reporting)
-    └── pytest.ini                       markers smoke / full, xfail_strict, temp-folder policy
+    └── pytest.ini                       markers smoke / full, xfail_strict, temp-folder policy, steps in the XML
 ```
 
 ## Two scenarios (80/20 rule)
 | Scenario | Test cases | Requirements | Acceptance criteria | Code coverage main.py* | Time |
 |---|---|---|---|---|---|
-| **smoke** | 13 of 69 (19 %) | 24 / 24 (100 %) | 73 / 80 (91 %) | ≈ 90 % of the lines | ≈ 12 s + ≈ 1 min exe |
-| **full** | 69 (100 %) | 24 / 24 | 80 / 80 (100 %) | ≈ 94 % of the lines | ≈ 35 s + ≈ 2 min exe |
+| **smoke** | 13 of 72 (18 %) | 24 / 24 (100 %) | 73 / 80 (91 %) | ≈ 90 % of the lines | ≈ 12 s + ≈ 1 min exe |
+| **full** | 72 (100 %) | 24 / 24 | 80 / 80 (100 %) | ≈ 93 % of the lines | ≈ 40 s + ≈ 2 min exe |
 
 \* measured headless; the rest is mainly unreachable code (see "Known defects", BUG-07) and the `__main__` block,
 which runs in its own process (TC-09 start test).
@@ -47,7 +47,8 @@ pytest --scenario full                  # every test case (default)
 pytest -k "TC-07"                       # one test case
 pytest --show-app -k "TC-01"            # watch the app while the test runs (source test cases)
 ```
-Every run - also a direct `pytest` run - writes `report.html` into `tests/01_testware/07_reports/01_report-pytest/`.
+Every run - also a direct `pytest` run - gets its own folder `tests/01_testware/07_reports/01_report-pytest/runs/<date>_<time>_<scenario>/`
+(nothing is overwritten); `07_reports/01_report-pytest/report.html` shows all runs side by side.
 
 ## The test database (CSV, `;`-separated, UTF-8 – open in Excel, save as "CSV UTF-8")
 `test_case ; requirement ; scenario ; test_object ; known_defect ; action ; target ; value ; acceptance_criterion`
@@ -65,7 +66,8 @@ use `/`. Texts are compared with normalised white space; absolute sandbox paths 
 ### Keywords (action ; target ; value)
 | Action | target | value | Meaning |
 |---|---|---|---|
-| `create_test_data` | data set | | copy a generated data set into the sandbox (see below) |
+| `create_test_data` | data set | folder name | copy a generated data set into the sandbox (see below), optionally under another folder name |
+| `write_file` | path | text or `hex:ff fe …` | create a file in the sandbox (e.g. a damaged log file) |
 | `create_folder` | path | | create a folder in the sandbox |
 | `start_app` / `restart_app` / `close_app` | | | start / restart (settings kept) / close the app |
 | `start_as_program` | | | run `python main.py` like the exe does; then `check_program` |
@@ -113,7 +115,12 @@ outside the allowed folders, every app message verified, no file lost or corrupt
   data integrity proven after EVERY single operation.
 * TC-67: 1 000 images moved into 5 folders – every file exactly once, byte-identical, within time limits.
 * TC-68: the app is killed hard 10 times while sorting 1 000 images – after every kill every file is complete, exactly once.
+* TC-71: very large files (100 MB, 50 MB) – copy, move and delete byte-identical.
 * TC-12 (smoke): 300 random operations · TC-08 (smoke): 3 hard kills with 300 images.
+
+## Robustness (full scenario)
+* TC-70: Unicode folder name ("Ferien Zürich 2026 – Fotos") – sort, move and Mark Folder as Sorted.
+* TC-72: a damaged existing `instaflow_log.txt` (invalid UTF-8) does not stop sorting; the new entry is written.
 
 ## Data safety – how the tests protect your files
 * **Test data is generated**, never taken from your folders (`data_factory.py`). Every test case gets a NEW sandbox
@@ -134,7 +141,7 @@ outside the allowed folders, every app message verified, no file lost or corrupt
 `photos` (8 formats/ratios + non-images) · `formats` (all 40 supported extensions + 6 unsupported) · `aspect`
 (1×1 px, 40:1, 1:40, 24 MP, 16:9, 9:16, 3:2, 2:3) · `names` (Unicode, emoji, spaces, 112-char name, upper-case
 extensions) · `nested` (5 levels, same name twice) · `edge` (0 bytes, corrupt, truncated) · `raw` (real DNG RAW files,
-one named .arw, one broken) · `single` · `pair` · `many` (300 images) · `thousand` (1 000 images, stress) · `empty` · `no_images` · `canary` (must never change).
+one named .arw, one broken) · `single` · `pair` · `many` (300 images) · `thousand` (1 000 images, stress) · `large` (100 MB + 50 MB) · `empty` · `no_images` · `canary` (must never change).
 
 ## Known defects (found by this automation – marked in the CSV, test cases are expected to fail)
 | ID | Test case | Defect |

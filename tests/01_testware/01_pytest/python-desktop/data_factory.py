@@ -20,6 +20,7 @@ Data sets (folder name = data set name, used in the CSV with:  create_test_data 
     pair        exactly two images
     many        300 small images (performance)
     thousand    1 000 small images (stress test)
+    large       a 100 MB and a 50 MB file with image extensions (byte-identical copy / move of big files)
     empty       an empty folder
     no_images   only files with unsupported extensions
     canary      files that must never be touched (they sit OUTSIDE every folder the app is given)
@@ -268,6 +269,17 @@ def build_thousand(folder):
         save(picture(64, 48, f"thousand_{number:04d}"), folder / f"img_{number:04d}.png", "PNG")
 
 
+def build_large(folder):
+    """Two very large files (100 MB + 50 MB) - copy / move must stay byte-identical (stream integrity)."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, megabytes, seed in (("huge_scan_100mb.tif", 100, 1), ("huge_photo_50mb.jpg", 50, 2)):
+        rng = np.random.default_rng(seed)
+        with open(folder / name, "wb") as file:
+            file.write(name.encode())
+            for _ in range(megabytes):
+                file.write(rng.integers(0, 256, 1 << 20, dtype=np.uint8).tobytes())
+
+
 def build_empty(folder):
     folder.mkdir(parents=True, exist_ok=True)
 
@@ -286,7 +298,7 @@ def build_canary(folder):
 DATASETS = {
     "photos": build_photos, "formats": build_formats, "aspect": build_aspect, "names": build_names,
     "nested": build_nested, "edge": build_edge, "raw": build_raw, "single": build_single, "pair": build_pair,
-    "many": build_many, "thousand": build_thousand, "empty": build_empty, "no_images": build_no_images, "canary": build_canary,
+    "many": build_many, "thousand": build_thousand, "large": build_large, "empty": build_empty, "no_images": build_no_images, "canary": build_canary,
 }
 
 
@@ -296,7 +308,7 @@ class DataFactory:
     def __init__(self, cache_folder: Path):
         self.cache = Path(cache_folder)
 
-    def copy_into(self, name: str, sandbox: Path) -> Path:
+    def copy_into(self, name: str, sandbox: Path, folder_name: str = "") -> Path:
         if name not in DATASETS:
             raise ValueError(f"unknown test data set {name!r} - choose from {', '.join(DATASETS)}")
         source = self.cache / name
@@ -306,7 +318,7 @@ class DataFactory:
             DATASETS[name](building)
             building.mkdir(parents=True, exist_ok=True)
             os.replace(building, source)                          # atomic: a cache entry is complete or absent
-        target = sandbox / name
+        target = sandbox / (folder_name or name)
         if target.exists():
             raise FileExistsError(f"{target} already exists in the sandbox")
         shutil.copytree(source, target, copy_function=shutil.copy2)

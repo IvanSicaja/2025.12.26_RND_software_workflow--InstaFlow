@@ -42,13 +42,16 @@ git status
 git log --oneline
 
 git commit -m "
-v1.7.4 - .exe release | gamma
+v1.7.5 - test suite
 
 ### TODOs / To Fix
 
 ### Fixed / Improved
-- .exe built
-- test are dont for the old .exe in order to see the test automation results
+- preserved all previous test reports by adding timestamps to report names
+- organized reports into dedicated subfolders inside each testing tool
+- added side by side comparison and full history tracking for all runs
+- made report comparison robust for tools with no results yet
+- expanded test coverage including stress testing while protecting original media files
 
 ### Added / New Features
 

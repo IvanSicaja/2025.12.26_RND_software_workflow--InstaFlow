@@ -1587,3 +1587,57 @@ TC-68 Crash safety: app killed hard 10x while sorting 1 000 images;REQ-18;full;s
 ;;;;;check_enabled;mark_sorted;;AC-24.1
 ;;;;;press;3;;
 ;;;;;check_copy;photos/Gamma/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;
+TC-70 Unicode folder name: sort, move and Mark Folder as Sorted;REQ-08, REQ-21, REQ-23;full;source;;create_test_data;photos;Ferien Zürich 2026 – Fotos;
+;;;;;create_folder;Ferien Zürich 2026 – Fotos/Behalten;;
+;;;;;start_app;;;
+;;;;;open_folder;Ferien Zürich 2026 – Fotos;;
+;;;;;check_text;source;Ferien Zürich 2026 – Fotos;AC-21.2
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 1 subfolder(s) — 1 key–folder pair(s) created.;
+;;;;;click;mode;;
+;;;;;press;1;2;
+;;;;;check_moved;Ferien Zürich 2026 – Fotos/Behalten/a_landscape_4x3.jpg;Ferien Zürich 2026 – Fotos/a_landscape_4x3.jpg;AC-08.2, AC-21.2
+;;;;;check_moved;Ferien Zürich 2026 – Fotos/Behalten/b_portrait_3x4.jpg;Ferien Zürich 2026 – Fotos/b_portrait_3x4.jpg;AC-08.2, AC-21.2
+;;;;;check_text;status;b_portrait_3x4.jpg → Behalten [MOVED];AC-08.4
+;;;;;remember_folder;Ferien Zürich 2026 – Fotos;;
+;;;;;answer_dialog;Yes;;
+;;;;;click;mark_sorted;;
+;;;;;check_dialog;Mark Folder as Sorted;Rename the folder Ferien Zürich 2026 – Fotos to Ferien Zürich 2026 – Fotos_SORTED;AC-23.2
+;;;;;check_same_files;Ferien Zürich 2026 – Fotos;Ferien Zürich 2026 – Fotos_SORTED;AC-23.2, AC-21.2
+;;;;;check_text;source;Ferien Zürich 2026 – Fotos_SORTED;AC-23.3
+;;;;;check_log_line;Ferien Zürich 2026 – Fotos_SORTED;1: SORTED Ferien Zürich 2026 – Fotos → Ferien Zürich 2026 – Fotos_SORTED;AC-23.3
+;;;;;press;1;;
+;;;;;check_moved;Ferien Zürich 2026 – Fotos_SORTED/Behalten/c_square_1x1.png;Ferien Zürich 2026 – Fotos/c_square_1x1.png;AC-23.3
+;;;;;check_no_data_loss;exactly once;;
+TC-71 Very large files (100 MB, 50 MB): copy, move and delete stay byte-identical;REQ-07, REQ-08, REQ-18;full;source;;create_test_data;large;;
+;;;;;create_folder;large/Out;;
+;;;;;start_app;;;
+;;;;;open_folder;large;;
+;;;;;check_image_list;huge_photo_50mb.jpg, huge_scan_100mb.tif;;AC-07.1
+;;;;;check_preview;empty;;
+;;;;;click;load_subfolders;;
+;;;;;check_dialog;Subfolders Loaded;Loaded 1 subfolder(s) — 1 key–folder pair(s) created.;
+;;;;;press;1;;
+;;;;;check_copy;large/Out/huge_photo_50mb.jpg;large/huge_photo_50mb.jpg;AC-07.2
+;;;;;click;mode;;
+;;;;;press;Right;;
+;;;;;press;1;;
+;;;;;check_moved;large/Out/huge_scan_100mb.tif;large/huge_scan_100mb.tif;AC-08.2
+;;;;;answer_dialog;Yes;;
+;;;;;press;D;;
+;;;;;check_dialog;Delete Image;Permanently delete this file? huge_photo_50mb.jpg This cannot be undone.;
+;;;;;check_file_missing;large/huge_photo_50mb.jpg;;
+;;;;;check_copy;large/Out/huge_photo_50mb.jpg;large/huge_photo_50mb.jpg @ large/Out/huge_photo_50mb.jpg;AC-18.1
+;;;;;check_no_data_loss;;;AC-18.1
+TC-72 A damaged existing log file does not stop sorting;REQ-17, REQ-18;full;source;;create_test_data;photos;;
+;;;;;write_file;photos/instaflow_log.txt;hex:ff fe 00 c3 28 a0 a1 e2 28 a1 0a;
+;;;;;start_app;;;
+;;;;;open_folder;photos;;
+;;;;;set_folder_name;1;Keep;
+;;;;;answer_dialog;Yes;;
+;;;;;press;1;;
+;;;;;check_dialog;Folder Does Not Exist;"The folder ""Keep"" does not exist yet in: photos Create it now and continue?";
+;;;;;check_copy;photos/Keep/a_landscape_4x3.jpg;photos/a_landscape_4x3.jpg;AC-18.1
+;;;;;check_log_entries;photos;1;AC-17.1
+;;;;;check_log_line;photos;1: COPY photos/a_landscape_4x3.jpg → photos/Keep;AC-17.1
+;;;;;check_no_exception;;;AC-18.5

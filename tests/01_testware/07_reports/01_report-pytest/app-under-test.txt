@@ -1,2 +1,0 @@
-source: main/python/main.py  (SHA-256 d82d719e173dfc89afc635430977b08d98d753a4a5db14052f70dce50aacde62)
-exe: publish/python-windows/InstaFlow.exe  (SHA-256 a2338e1be4986191be98920ba2081dd7c01d49c21ea5947428dabd83af357b11)

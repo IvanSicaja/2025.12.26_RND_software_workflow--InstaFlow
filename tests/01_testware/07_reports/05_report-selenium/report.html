@@ -1,0 +1,113 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>Test history – Selenium</title><style>
+:root { --text:#1c2730; --muted:#5b6b78; --line:#d5dde3; --bg:#f6f8fa; --card:#fff; --head:#eef2f5;
+        --pass:#1b6b2c; --pass-bg:#e3f4e6; --fail:#9b1c13; --fail-bg:#fbe4e2; --skip:#6b6b6b; --skip-bg:#f1f1f1;
+        --focus:#0b6e8a; }
+* { box-sizing: border-box; }
+body { font: 14px/1.45 "Segoe UI", system-ui, sans-serif; margin: 0; padding: 20px 24px 40px; color: var(--text); background: var(--bg); }
+h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 28px 0 8px; } h3 { font-size: 15px; margin: 18px 0 6px; }
+.muted { color: var(--muted); } a { color: var(--focus); }
+table { border-collapse: collapse; background: var(--card); margin: 6px 0 12px; }
+th, td { border: 1px solid var(--line); padding: 5px 9px; text-align: left; vertical-align: top; }
+th { background: var(--head); font-weight: 600; }
+td.passed, span.passed { background: var(--pass-bg); color: var(--pass); }
+td.failed, span.failed { background: var(--fail-bg); color: var(--fail); font-weight: 600; }
+td.skipped, span.skipped, span.not-executed { background: var(--skip-bg); color: var(--skip); }
+td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.app { display: inline-block; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+.app.correct { background: var(--pass-bg); color: var(--pass); } .app.app-with-errors { background: #fdf0d5; color: #8a5a00; }
+pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: 12px Consolas, monospace; }
+code, .mono { font: 12.5px Consolas, monospace; }
+.meta td:first-child { font-weight: 600; background: var(--head); white-space: nowrap; }
+.toolbar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0; border-bottom: 1px solid var(--line);
+           display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.toolbar button { font: inherit; padding: 4px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); cursor: pointer; }
+.toolbar button[aria-pressed="true"] { background: var(--focus); color: #fff; border-color: var(--focus); }
+.toolbar .keys { margin-left: auto; color: var(--muted); font-size: 12px; }
+kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; background: var(--card); font-size: 11px; }
+details.tc { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 4px; margin: 6px 0; }
+details.tc.passed { border-left-color: #3c9a52; } details.tc.failed { border-left-color: #c62f22; } details.tc.skipped { border-left-color: #999; }
+details.tc > summary { cursor: pointer; padding: 7px 10px; display: grid; grid-template-columns: 92px 64px 1fr 72px 90px 70px;
+                       gap: 10px; align-items: center; list-style: none; }
+details.tc > summary::-webkit-details-marker { display: none; }
+details.tc > summary::before { content: "▸"; position: absolute; margin-left: -8px; color: var(--muted); }
+details.tc[open] > summary::before { content: "▾"; }
+details.tc > summary:focus-visible, .cmp-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+details.tc[open] > summary { border-bottom: 1px solid var(--line); background: var(--head); }
+.pill { white-space: nowrap; display: inline-block; padding: 1px 8px; border-radius: 10px; font-weight: 600; font-size: 12px; text-align: center; }
+.body { padding: 8px 10px 10px; overflow-x: auto; }
+.steps { width: 100%; font-size: 13px; }
+.steps td { word-break: break-word; }
+.steps tr.failed td { background: var(--fail-bg); }
+.steps tr.not-executed td { color: var(--skip); background: #fafafa; }
+.steps tr.group td { background: #f0f4f8; font-weight: 600; }
+.steps tr.sub td:nth-child(2) { padding-left: 26px; }
+.steps tr.message td { background: #fff7f6; }
+.exp { color: var(--pass); } .act-bad { color: var(--fail); font-weight: 600; }
+.empty { color: var(--muted); font-style: italic; }
+body[data-filter="failed"] details.tc:not(.failed) { display: none; }
+body[data-filter="failed"] tr.cmp-row:not(.has-failed), body[data-filter="failed"] tr.cmp-row:not(.has-failed) + tr.cmp-detail { display: none; }
+.cmp-toggle { white-space: nowrap; font: inherit; font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; color: var(--focus); }
+tr.cmp-detail > td { background: #fbfcfd; padding: 6px; }
+.cmp-steps { font-size: 12px; max-height: 340px; overflow: auto; }
+.cmp-steps div { padding: 1px 0; border-bottom: 1px dotted #e3e8ec; }
+.cmp-steps .f { background: var(--fail-bg); color: var(--fail); }
+.cmp-steps .n { color: var(--skip); }
+@media print { .toolbar { display: none; } body { background: #fff; } details.tc { break-inside: avoid; } }
+
+td.known-defect, span.known-defect, .pill.known-defect { background: #fdf0d5; color: #8a5a00; }
+details.tc.known-defect { border-left-color: #d79b00; }
+.kpi { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 14px; }
+.kpi div { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; min-width: 150px; }
+.kpi b { display: block; font-size: 20px; }
+.bar { display: inline-block; height: 9px; border-radius: 5px; background: #3c9a52; vertical-align: middle; }
+.bar.low { background: #c62f22; } .bar.mid { background: #d79b00; }
+td.cov { white-space: nowrap; }
+.matrix td { text-align: center; } .matrix td:first-child, .matrix td:nth-child(2) { text-align: left; }
+.bar.neutral { background: #7b8a97; }
+details.tc > summary { grid-template-columns: 132px 64px 1fr 92px 90px 70px; }
+.scroll { overflow-x: auto; max-width: 100%; }
+table.history td, table.history th.run { text-align: center; min-width: 46px; }
+table.history th.run { font-size: 11px; white-space: nowrap; }
+td.changed { outline: 2px solid #1f3a5f; outline-offset: -3px; font-weight: bold; }
+tr.disagree td { background: #fdf0d5; }
+tr.total td { border-bottom: 2px solid var(--line); }
+</style></head><body data-filter='all'><!-- instaflow-placeholder-report --><h1>Test history – InstaFlow (Selenium)</h1><p>No test results yet: there are no Selenium tests for InstaFlow (folder <span class='mono'>tests/01_testware/05_selenium</span> is empty).</p><p>As soon as Selenium tests write run folders into <span class='mono'>runs/</span> (with a *_summary.json), their history appears here and they are compared in <a href='../06_report-comparison/comparison-report.html'>the comparison report</a>.</p><p class='muted'>Generated 2026-12-16T11:00:04+01:00 by tests/01_testware/06_run-tests/make_reports.py from the raw result files in this folder (unchanged originals).</p><script>
+const tcItems = () => [...document.querySelectorAll('details.tc, button.cmp-toggle')].filter(e => e.offsetParent !== null);
+const handle = el => el.tagName === 'DETAILS' ? el.querySelector('summary') : el;
+function setOpen(el, open) {
+  if (el.tagName === 'DETAILS') { el.open = open; return; }
+  el.setAttribute('aria-expanded', open); document.getElementById(el.dataset.target).hidden = !open;
+  el.textContent = (open ? '▾ ' : '▸ ') + el.textContent.slice(2);
+}
+function isOpen(el) { return el.tagName === 'DETAILS' ? el.open : el.getAttribute('aria-expanded') === 'true'; }
+document.addEventListener('click', e => {
+  const b = e.target.closest('button.cmp-toggle'); if (b) setOpen(b, !isOpen(b));
+  const a = e.target.closest('button[data-action], button[data-filter]'); if (!a) return;
+  const all = [...document.querySelectorAll('details.tc, button.cmp-toggle')];
+  if (a.dataset.action === 'expand') all.forEach(x => setOpen(x, true));
+  if (a.dataset.action === 'collapse') all.forEach(x => setOpen(x, false));
+  if (a.dataset.action === 'expand-failed') all.forEach(x => setOpen(x, x.closest('.failed, .has-failed') !== null));
+  if (a.dataset.filter) {
+    document.body.dataset.filter = a.dataset.filter;
+    document.querySelectorAll('button[data-filter]').forEach(x => x.setAttribute('aria-pressed', x === a));
+  }
+});
+document.addEventListener('keydown', e => {
+  const el = document.activeElement; if (!el) return;
+  const item = el.tagName === 'SUMMARY' ? el.parentElement : el.classList.contains('cmp-toggle') ? el : null;
+  if (!item) return;
+  const list = tcItems(), i = list.indexOf(item), go = x => x && handle(x).focus();
+  if (e.key === 'ArrowDown') go(list[i + 1]);
+  else if (e.key === 'ArrowUp') go(list[i - 1]);
+  else if (e.key === 'ArrowRight') setOpen(item, true);
+  else if (e.key === 'ArrowLeft') setOpen(item, false);
+  else if (e.key === 'Home') go(list[0]);
+  else if (e.key === 'End') go(list[list.length - 1]);
+  else return;
+  e.preventDefault();
+});
+let printState = [];
+window.addEventListener('beforeprint', () => { printState = tcItems().map(x => [x, isOpen(x)]); printState.forEach(([x]) => setOpen(x, true)); });
+window.addEventListener('afterprint', () => printState.forEach(([x, o]) => setOpen(x, o)));
+window.addEventListener('load', () => { const f = tcItems()[0]; if (f) handle(f).focus({preventScroll: true}); });
+</script></body></html>

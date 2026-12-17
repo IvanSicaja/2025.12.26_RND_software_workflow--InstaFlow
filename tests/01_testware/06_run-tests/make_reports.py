@@ -1,13 +1,26 @@
-"""Builds the HTML test report of the InstaFlow pytest automation (run_tests.py calls this).
+"""Builds the HTML reports of the InstaFlow test automation (run_tests.py and a direct pytest run call this).
 
-Reads    ../07_reports/01_report-pytest/python-desktop_<nn>_<scenario>.xml   JUnit XML incl. one "STEP {json}" line per step
-         ../07_reports/01_report-pytest/environment_<scenario>.json          test record (who, where, versions, fingerprints)
-         ../07_reports/01_report-pytest/coverage_<scenario>.json             code coverage of main/python/main.py (pytest-cov)
-         ../01_pytest/00_test-specifications/00_test-specification_main.csv  test cases (scenario, requirement, known defect)
-         ../../00_test-basis/00_software-requirements-specification.xlsx     requirements and acceptance criteria
-Writes   ../07_reports/01_report-pytest/report.html
+Every test run gets its OWN folder - nothing is ever overwritten or deleted (history):
 
-Run it alone to rebuild the report from existing results:   python make_reports.py
+07_reports/
+├── 01_report-pytest/
+│   ├── report.html                         HISTORY: all runs, changes since the previous run, results side by side
+│   └── runs/
+│       └── 2026-12-16_10-53-12_full/       one folder per run (time stamp + scenario)
+│           ├── 2026-12-16_10-53-12_report.html                 detailed report of this run (every step)
+│           ├── 2026-12-16_10-53-12_python-desktop_02_full.xml  raw result (JUnit XML incl. step log)
+│           ├── 2026-12-16_10-53-12_summary.json                compact result (used by history + comparison)
+│           ├── 2026-12-16_10-53-12_environment.json            test record (who, where, versions, fingerprints)
+│           ├── 2026-12-16_10-53-12_app-under-test.txt          tested files with SHA-256
+│           ├── 2026-12-16_10-53-12_coverage.json / _coverage/  code coverage of main.py (only via run_tests.py)
+│           └── 2026-12-16_10-53-12_console.txt                 console output
+├── 02_report-gherkin … 05_report-selenium/  same structure as soon as such tests exist
+└── 06_report-comparison/comparison-report.html   latest results of every tool side by side
+
+A tool takes part in the history and comparison as soon as its run folders contain a *_summary.json
+(format: see summarize()). Tools without results are listed with "no test results yet".
+
+Rebuild all reports from the existing results:   python make_reports.py
 """
 import getpass
 import hashlib
@@ -23,9 +36,21 @@ from pathlib import Path
 
 TESTS = Path(__file__).resolve().parents[1]
 ROOT = TESTS.parents[1]
-REPORT = TESTS / "07_reports" / "01_report-pytest"
+REPORTS = TESTS / "07_reports"
+REPORT = REPORTS / "01_report-pytest"
+RUNS = REPORT / "runs"
 SUITE = TESTS / "01_pytest" / "python-desktop"
-RUN_ID = re.compile(r"^python-desktop_(?P<number>\d\d)_(?P<scenario>smoke|full)$")
+RUN_ID = re.compile(r"python-desktop_(?P<number>\d\d)_(?P<scenario>smoke|full)$")
+SCENARIO_NUMBER = {"smoke": "01", "full": "02"}
+TOOLS = [  # report folder, tool name, test folder (for the "no tests yet" note)
+    ("01_report-pytest", "pytest", "01_pytest"),
+    ("02_report-gherkin", "Gherkin (pytest-bdd)", "02_gherkin"),
+    ("03_report-robot", "Robot Framework", "03_robot"),
+    ("04_report-playwright", "Playwright", "04_playwright"),
+    ("05_report-selenium", "Selenium", "05_selenium"),
+]
+MATRIX_RUNS = 20          # how many runs the side-by-side matrix shows (all runs are listed in the run table)
+PLACEHOLDER_MARK = "<!-- instaflow-placeholder-report -->"
 ICON = {"passed": "✔", "failed": "✘", "skipped": "–", "not executed": "○", "known defect": "⚠"}
 PACKAGES = ["pytest", "pytest-cov", "coverage", "PyQt6", "PyQt6-Qt6", "rawpy", "numpy", "Pillow", "openpyxl",
             "pywinauto"]
@@ -46,7 +71,7 @@ def sha256(path):
 # ---------------------------------------------------------------------------
 # 0) Test record (environment_<scenario>.json)
 # ---------------------------------------------------------------------------
-def write_environment(scenario, started, report_folder=REPORT):
+def write_environment(scenario, started, report_folder=REPORT, prefix=""):
     versions = {}
     for package in PACKAGES:
         try:
@@ -66,9 +91,9 @@ def write_environment(scenario, started, report_folder=REPORT):
         "specifications": {p.relative_to(ROOT).as_posix(): sha256(p) for p in (SPEC_FILE, SRS_FILE) if p.exists()},
     }
     text = json.dumps(record, indent=2, ensure_ascii=False)
-    (report_folder / f"environment_{scenario}.json").write_text(text, encoding="utf-8")
-    (report_folder / "environment.json").write_text(text, encoding="utf-8")          # latest run (original name)
-    (report_folder / "app-under-test.txt").write_text(
+    lead = f"{prefix}_" if prefix else ""
+    (report_folder / f"{lead}environment.json").write_text(text, encoding="utf-8")
+    (report_folder / f"{lead}app-under-test.txt").write_text(
         "\n".join(f"{name}: {o['file']}  (SHA-256 {o['sha256']})" for name, o in record["test_objects"].items()) + "\n",
         encoding="utf-8")
 
@@ -106,6 +131,9 @@ def read_junit(path):
         name = case.get("name", "")
         match = re.search(r"\[(.*)\]$", name)
         title = match[1] if match else name
+        # pytest writes non-ASCII characters of test ids as \uXXXX escapes: show the real characters
+        title = re.sub(r"\\u([0-9a-fA-F]{4})|\\x([0-9a-fA-F]{2})",
+                       lambda m: chr(int(m[1] or m[2], 16)), title)
         if "testware" in name:
             title = "TW-01 Testware: specification complete, consistent and traceable"
         tc = re.match(r"^(TC-\d+|TW-\d+)\s*(.*)$", title)
@@ -115,31 +143,35 @@ def read_junit(path):
     return tests
 
 
+def _json(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
 def read_runs(report_folder):
+    """The run(s) whose JUnit XML lies directly in report_folder (a run folder: exactly one)."""
     runs = []
-    for path in sorted(report_folder.glob("python-desktop_*.xml")):
-        match = RUN_ID.match(path.stem)
+    for path in sorted(report_folder.glob("*python-desktop_*.xml")):
+        match = RUN_ID.search(path.stem)
         if not match:
             continue
         scenario = match["scenario"]
-        coverage = {}
-        cov_file = report_folder / f"coverage_{scenario}.json"
-        if cov_file.exists():
-            try:
-                data = json.loads(cov_file.read_text(encoding="utf-8"))
-                coverage = data.get("totals", {})
-            except ValueError:
-                pass
-        env = {}
-        env_file = report_folder / f"environment_{scenario}.json"
-        if env_file.exists():
-            try:
-                env = json.loads(env_file.read_text(encoding="utf-8"))
-            except ValueError:
-                pass
-        runs.append({"scenario": scenario, "number": match["number"], "tests": read_junit(path), "coverage": coverage,
-                     "environment": env, "raw": path.name, "time": datetime.fromtimestamp(path.stat().st_mtime),
-                     "coverage_html": f"coverage_{scenario}/index.html" if (report_folder / f"coverage_{scenario}").is_dir() else ""})
+        cov_files = [p for p in report_folder.glob("*coverage*.json")
+                     if p.is_file() and (p.name.endswith(f"coverage_{scenario}.json") or p.name.endswith("_coverage.json"))]
+        env_files = sorted(report_folder.glob(f"*environment_{scenario}.json")) or sorted(report_folder.glob("*environment.json"))
+        cov_dirs = [p for p in report_folder.glob("*coverage*") if p.is_dir() and (p / "index.html").exists()
+                    and (scenario in p.name or p.name.endswith("_coverage"))]
+        try:
+            tests = read_junit(path)
+        except ET.ParseError:                          # an interrupted run: XML incomplete
+            tests = []
+        runs.append({"scenario": scenario, "number": match["number"], "tests": tests,
+                     "coverage": _json(cov_files[0]).get("totals", {}) if cov_files else {},
+                     "environment": _json(env_files[0]) if env_files else {}, "raw": path.name,
+                     "time": datetime.fromtimestamp(path.stat().st_mtime),
+                     "coverage_html": f"{cov_dirs[0].name}/index.html" if cov_dirs else ""})
     return sorted(runs, key=lambda run: run["number"])
 
 
@@ -222,6 +254,12 @@ td.cov { white-space: nowrap; }
 .matrix td { text-align: center; } .matrix td:first-child, .matrix td:nth-child(2) { text-align: left; }
 .bar.neutral { background: #7b8a97; }
 details.tc > summary { grid-template-columns: 132px 64px 1fr 92px 90px 70px; }
+.scroll { overflow-x: auto; max-width: 100%; }
+table.history td, table.history th.run { text-align: center; min-width: 46px; }
+table.history th.run { font-size: 11px; white-space: nowrap; }
+td.changed { outline: 2px solid #1f3a5f; outline-offset: -3px; font-weight: bold; }
+tr.disagree td { background: #fdf0d5; }
+tr.total td { border-bottom: 2px solid var(--line); }
 """
 SCRIPT = """
 const tcItems = () => [...document.querySelectorAll('details.tc, button.cmp-toggle')].filter(e => e.offsetParent !== null);
@@ -380,7 +418,7 @@ def environment_table(env):
     return "<table class='meta'>" + "".join(f"<tr><td>{k}</td><td>{v}</td></tr>" for k, v in rows) + "</table>"
 
 
-def build_report(report_folder=REPORT):
+def build_report(report_folder=REPORT, target=None, history_link=""):
     from specification import SCENARIOS, coverage, read_requirements, read_specification
     cases = read_specification()
     requirements, criteria = read_requirements()
@@ -389,7 +427,8 @@ def build_report(report_folder=REPORT):
     runs = read_runs(report_folder)
     latest = runs[-1] if runs else None
 
-    body = ["<h1>Test report – InstaFlow (pytest)</h1>",
+    body = ([f"<p><a href='{esc(history_link)}'>← all runs (history and comparison)</a></p>"] if history_link else []) + [
+            "<h1>Test report – InstaFlow (pytest)</h1>",
             "<p class='muted'>Test record of the automated system test of InstaFlow. Every test case can be opened to see "
             "each executed step: command, element, input, expected and actual result, duration and the acceptance criterion it verifies. "
             "⚠ known defect = expected failure of a documented defect (the test case turns red as soon as the defect is fixed, "
@@ -484,10 +523,340 @@ def build_report(report_folder=REPORT):
         body.append(f"<h2>Run {run['number']}_{run['scenario']} <span class='muted'>({len(run['tests'])} tests, {failed} failed)</span></h2>")
         body += [test_details(t, info.get(t["tc"], {})) for t in run["tests"]]
 
-    target = report_folder / "report.html"
+    target = Path(target) if target else report_folder / "report.html"
     target.write_text(page("Test report – InstaFlow", "".join(body)), encoding="utf-8")
     return target
 
 
+# ---------------------------------------------------------------------------
+# 4) Run folders, summaries, history, comparison
+# ---------------------------------------------------------------------------
+def new_run_folder(scenario, tool_folder=REPORT):
+    """Creates runs/<YYYY-MM-DD_hh-mm-ss>_<scenario>/ - never an existing folder (a suffix is added)."""
+    stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    runs = tool_folder / "runs"
+    runs.mkdir(parents=True, exist_ok=True)
+    for number in range(1, 1000):
+        name = f"{stamp}_{scenario}" if number == 1 else f"{stamp}-{number}_{scenario}"
+        folder = runs / name
+        try:
+            folder.mkdir()                              # atomic: fails if it exists
+            return folder, name.rsplit("_", 1)[0]
+        except FileExistsError:
+            continue
+    raise RuntimeError("could not create a new run folder")
+
+
+def run_prefix(run_folder):
+    return run_folder.name.rsplit("_", 1)[0]
+
+
+def summarize(run_folder, tool="pytest"):
+    """Compact result of one run -> <prefix>_summary.json (read by the history and the comparison report)."""
+    runs = read_runs(run_folder)
+    if not runs:
+        return None
+    run = runs[0]
+    tests = run["tests"]
+    steps = [s for t in tests for s in t["steps"] if s.get("action") != "coverage"]
+    prefix = run_prefix(run_folder)
+    reports = sorted(run_folder.glob("*report.html"))
+    summary = {
+        "format": 1, "tool": tool, "run": run_folder.name, "time": prefix,
+        "scenario": run["scenario"], "result": overall(tests),
+        "counts": {k: sum(t["status"] == k for t in tests) for k in ("passed", "failed", "known defect", "skipped")},
+        "tests_total": len(tests),
+        "steps": {"passed": sum(s.get("status") == "passed" for s in steps), "total": len(steps)},
+        "seconds": round(sum(t["seconds"] for t in tests), 2),
+        "coverage": round(run["coverage"].get("percent_covered", 0), 1) if run["coverage"] else None,
+        "report": reports[0].name if reports else "", "raw": run["raw"],
+        "tests": {t["tc"]: {"status": t["status"], "title": t["title"],
+                            "message": (t.get("message") or "")[:200]} for t in tests if t["tc"]},
+        "environment": {k: run["environment"].get(k) for k in ("tester", "computer", "python", "operating_system")},
+        "test_objects": {k: v.get("sha256", "")[:16] for k, v in run["environment"].get("test_objects", {}).items()},
+    }
+    (run_folder / f"{prefix}_summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding="utf-8")
+    return summary
+
+
+def finish_run(run_folder, tool="pytest"):
+    """After a run: detailed report of the run, summary, history of the tool, comparison of all tools."""
+    prefix = run_prefix(run_folder)
+    build_report(run_folder, run_folder / f"{prefix}_report.html", history_link="../../report.html")
+    summarize(run_folder, tool)
+    history = build_history(REPORT)
+    build_comparison()
+    return history, run_folder / f"{prefix}_report.html"
+
+
+def load_summaries(tool_folder):
+    """All runs of a tool, oldest first. A run without summary (e.g. imported) gets one now."""
+    result = []
+    runs = tool_folder / "runs"
+    if not runs.is_dir():
+        return result
+    for folder in sorted(p for p in runs.iterdir() if p.is_dir()):
+        files = sorted(folder.glob("*_summary.json"))
+        summary = _json(files[0]) if files else None
+        if not summary and list(folder.glob("*python-desktop_*.xml")):
+            try:
+                if not list(folder.glob("*_report.html")):
+                    build_report(folder, folder / f"{run_prefix(folder)}_report.html", history_link="../../report.html")
+                summary = summarize(folder)
+            except Exception:
+                summary = None
+        if summary:
+            summary["_folder"] = folder.name
+            result.append(summary)
+    return result
+
+
+def run_time(summary):
+    name = summary.get("run", summary.get("_folder", ""))
+    match = re.match(r"(\d{4}-\d\d-\d\d)_(\d\d)-(\d\d)-(\d\d)", name)
+    return f"{match[1]} {match[2]}:{match[3]}:{match[4]}" if match else name
+
+
+def changes(previous, current):
+    """Differences of two runs: [(tc, title, before, now, kind)]."""
+    rows = []
+    for tc in sorted(set(previous["tests"]) | set(current["tests"])):
+        before = previous["tests"].get(tc, {}).get("status", "–")
+        now = current["tests"].get(tc, {}).get("status", "–")
+        if before == now:
+            continue
+        title = (current["tests"].get(tc) or previous["tests"].get(tc))["title"]
+        if now == "failed":
+            kind = "new failure" if before in ("passed", "known defect", "skipped") else "failed (new test)"
+        elif before == "failed" and now in ("passed", "known defect"):
+            kind = "fixed"
+        elif before == "–":
+            kind = "new test case"
+        elif now == "–":
+            kind = "removed test case"
+        else:
+            kind = "changed"
+        rows.append((tc, title, before, now, kind))
+    return rows
+
+
+def status_cell(status, changed=False):
+    mark = " changed" if changed else ""
+    return f"<td class='{css(status)}{mark}' title='{esc(status)}'>{ICON.get(status, '–')}</td>"
+
+
+def build_history(tool_folder=REPORT, tool="pytest"):
+    """<tool folder>/report.html: every run, what changed, results side by side."""
+    summaries = load_summaries(tool_folder)
+    body = [f"<h1>Test history – InstaFlow ({esc(tool)})</h1>",
+            "<p class='muted'>Every test run is kept in its own folder <span class='mono'>runs/&lt;date_time&gt;_&lt;scenario&gt;</span> "
+            "and is never overwritten. This page compares them: newest first. "
+            "<a href='../06_report-comparison/comparison-report.html'>Comparison of all testing tools →</a></p>"]
+    if not summaries:
+        body.append("<p>No test runs yet. Run tests/01_testware/06_run-tests/01_run-pytest-smoke.bat or 02_run-pytest-full.bat.</p>")
+    newest = list(reversed(summaries))
+
+    # ---- latest per scenario + changes since the previous run of the same scenario ----
+    for scenario in ("smoke", "full"):
+        runs = [s for s in summaries if s.get("scenario") == scenario]
+        if not runs:
+            continue
+        last = runs[-1]
+        c = last["counts"]
+        body.append(f"<h2>Latest {scenario} run: {esc(run_time(last))} {pill(last['result'])}</h2>"
+                    f"<div class='kpi'><div><b>{c['passed']}</b>passed</div><div><b>{c['failed']}</b>failed</div>"
+                    f"<div><b>{c['known defect']}</b>known defects</div><div><b>{c['skipped']}</b>skipped</div>"
+                    f"<div><b>{last['steps']['passed']}/{last['steps']['total']}</b>steps passed</div>"
+                    f"<div><b>{'–' if last.get('coverage') is None else str(last['coverage']) + ' %'}</b>code coverage"
+                    f"{' (not measured: run without run_tests.py)' if last.get('coverage') is None else ''}</div>"
+                    f"<div><b>{len(runs)}</b>{scenario} runs so far</div></div>"
+                    f"<p><a href='runs/{esc(last['_folder'])}/{esc(last['report'])}'>Detailed report of this run →</a></p>")
+        if len(runs) > 1:
+            diff = changes(runs[-2], last)
+            body.append(f"<h3>Changes since the previous {scenario} run ({esc(run_time(runs[-2]))})</h3>")
+            if diff:
+                body.append("<table><tr><th>Test case</th><th>Title</th><th>Before</th><th>Now</th><th>Change</th></tr>")
+                for tc, title, before, now, kind in diff:
+                    body.append(f"<tr><td class='mono'>{esc(tc)}</td><td>{esc(title)}</td>{cell(before, before)}{cell(now, now)}"
+                                f"<td class='{'failed' if 'failure' in kind else 'passed' if kind == 'fixed' else ''}'>{esc(kind)}</td></tr>")
+                body.append("</table>")
+            else:
+                body.append("<p>No change: every test case has the same result as in the previous run.</p>")
+
+    # ---- side-by-side matrix ----
+    if newest:
+        shown_runs = newest[:MATRIX_RUNS]
+        body.append(f"<h2>Results side by side (latest {len(shown_runs)} of {len(newest)} runs)</h2>"
+                    "<p class='muted'>Columns = runs, newest left. A framed cell differs from the previous run of the same scenario. "
+                    "Click a column title for the detailed report of that run.</p>")
+        previous_of = {}
+        for scenario in ("smoke", "full"):
+            same = [s for s in summaries if s.get("scenario") == scenario]
+            for before, after in zip(same, same[1:]):
+                previous_of[after["_folder"]] = before
+        tcs = sorted({tc for s in shown_runs for tc in s["tests"]}, key=lambda t: (t[:2] != "TW", t))
+        titles = {}
+        for s in reversed(shown_runs):
+            for tc, t in s["tests"].items():
+                titles[tc] = t["title"]
+        head = "".join(f"<th class='run'><a href='runs/{esc(s['_folder'])}/{esc(s['report'])}'>{esc(run_time(s)[5:16])}<br>"
+                       f"{esc(s['scenario'])}</a></th>" for s in shown_runs)
+        rows = [f"<div class='scroll'><table class='matrix history'><tr><th>Test case</th><th>Title</th>{head}</tr>"]
+        result_row = "".join(status_cell(s["result"]) for s in shown_runs)
+        rows.append(f"<tr class='total'><td><b>Run result</b></td><td></td>{result_row}</tr>")
+        for tc in tcs:
+            cells = []
+            for s in shown_runs:
+                status = s["tests"].get(tc, {}).get("status", "")
+                before = previous_of.get(s["_folder"])
+                changed = bool(before) and before["tests"].get(tc, {}).get("status", "") != status
+                cells.append(status_cell(status, changed) if status else "<td class='muted'>·</td>")
+            rows.append(f"<tr><td class='mono'>{esc(tc)}</td><td>{esc(titles.get(tc, ''))}</td>{''.join(cells)}</tr>")
+        rows.append("</table></div>")
+        body += rows
+
+        # ---- all runs ----
+        body.append(f"<h2>All runs ({len(newest)})</h2><table><tr><th>Run (date, time)</th><th>Scenario</th><th>Result</th>"
+                    "<th>Passed</th><th>Failed</th><th>Known defects</th><th>Skipped</th><th>Steps passed</th>"
+                    "<th>Code coverage</th><th>Time</th><th>Tester / computer</th><th>Tested files (SHA-256)</th><th>Files</th></tr>")
+        for s in newest:
+            c = s["counts"]
+            env = s.get("environment", {})
+            objects = ", ".join(f"{k} {v}…" for k, v in s.get("test_objects", {}).items())
+            body.append(f"<tr><td>{esc(run_time(s))}</td><td>{esc(s['scenario'])}</td>{cell(s['result'], s['result'])}"
+                        f"<td class='num'>{c['passed']}</td><td class='num'>{c['failed']}</td><td class='num'>{c['known defect']}</td>"
+                        f"<td class='num'>{c['skipped']}</td><td class='num'>{s['steps']['passed']}/{s['steps']['total']}</td>"
+                        f"<td class='num'>{'–' if s.get('coverage') is None else str(s['coverage']) + ' %'}</td>"
+                        f"<td class='num'>{s['seconds']:.1f} s</td><td>{esc(env.get('tester') or '')} / {esc(env.get('computer') or '')}</td>"
+                        f"<td class='mono'>{esc(objects)}</td>"
+                        f"<td><a href='runs/{esc(s['_folder'])}/{esc(s['report'])}'>report</a> · "
+                        f"<a href='runs/{esc(s['_folder'])}/{esc(s['raw'])}'>XML</a> · <a href='runs/{esc(s['_folder'])}/'>folder</a></td></tr>")
+        body.append("</table>")
+    target = tool_folder / "report.html"
+    target.write_text(page(f"Test history – {tool}", "".join(body)), encoding="utf-8")
+    return target
+
+
+def latest_of(summaries):
+    """The latest full run, else the latest run of any scenario."""
+    full = [s for s in summaries if s.get("scenario") == "full"]
+    return (full or summaries or [None])[-1]
+
+
+def build_comparison(reports=REPORTS):
+    """06_report-comparison/comparison-report.html: the latest result of every testing tool side by side."""
+    tools = []
+    for folder_name, tool, test_folder in TOOLS:
+        folder = reports / folder_name
+        summaries = load_summaries(folder) if folder.is_dir() else []
+        tools.append((folder_name, tool, test_folder, summaries, latest_of(summaries)))
+        if not summaries:
+            write_placeholder(folder, tool, test_folder)
+    with_results = [t for t in tools if t[4]]
+    body = ["<h1>Comparison report – InstaFlow, all testing tools</h1>",
+            "<p class='muted'>The same test cases (TC-nn) can be automated with several testing tools. This page shows the "
+            "latest result of every tool side by side (the latest full run, otherwise the latest smoke run). "
+            "Tools without results are listed so that they appear here automatically as soon as they have tests.</p>",
+            "<h2>Testing tools</h2><table><tr><th>Tool</th><th>Status</th><th>Latest run</th><th>Result</th><th>Passed</th>"
+            "<th>Failed</th><th>Known defects</th><th>Skipped</th><th>Runs</th><th>Reports</th></tr>"]
+    for folder_name, tool, test_folder, summaries, last in tools:
+        if not last:
+            body.append(f"<tr><td><b>{esc(tool)}</b></td><td class='skipped' colspan='8'>No test results yet – "
+                        f"there are no {esc(tool)} tests for InstaFlow (folder tests/01_testware/{esc(test_folder)} is empty). "
+                        f"They will be compared here automatically as soon as they exist.</td><td>–</td></tr>")
+            continue
+        c = last["counts"]
+        body.append(f"<tr><td><b>{esc(tool)}</b></td><td>has tests</td><td>{esc(run_time(last))} ({esc(last['scenario'])})</td>"
+                    f"{cell(last['result'], last['result'])}<td class='num'>{c['passed']}</td><td class='num'>{c['failed']}</td>"
+                    f"<td class='num'>{c['known defect']}</td><td class='num'>{c['skipped']}</td><td class='num'>{len(summaries)}</td>"
+                    f"<td><a href='../{esc(folder_name)}/report.html'>history</a> · "
+                    f"<a href='../{esc(folder_name)}/runs/{esc(last['_folder'])}/{esc(last['report'])}'>latest run</a></td></tr>")
+    body.append("</table>")
+    if with_results:
+        tcs = sorted({tc for t in with_results for tc in t[4]["tests"]}, key=lambda t: (t[:2] != "TW", t))
+        titles = {}
+        for t in with_results:
+            for tc, v in t[4]["tests"].items():
+                titles.setdefault(tc, v["title"])
+        head = "".join(f"<th>{esc(t[1])}</th>" for t in tools)
+        body.append(f"<h2>Test cases side by side</h2><p class='muted'>✔ passed · ✘ failed · ⚠ known defect · – skipped · "
+                    f"(empty) = not automated with this tool. A row is marked when the tools disagree.</p>"
+                    f"<div class='scroll'><table class='matrix'><tr><th>Test case</th><th>Title</th>{head}</tr>")
+        for tc in tcs:
+            statuses = []
+            cells = []
+            for folder_name, tool, test_folder, summaries, last in tools:
+                status = last["tests"].get(tc, {}).get("status", "") if last else ""
+                if status:
+                    statuses.append(status)
+                    cells.append(status_cell(status))
+                else:
+                    cells.append("<td class='muted' title='not automated with this tool'></td>")
+            disagree = len(set(statuses)) > 1
+            body.append(f"<tr class='{'disagree' if disagree else ''}'><td class='mono'>{esc(tc)}</td>"
+                        f"<td>{esc(titles.get(tc, ''))}{' <b>(tools disagree)</b>' if disagree else ''}</td>{''.join(cells)}</tr>")
+        body.append("</table></div>")
+    target = reports / "06_report-comparison" / "comparison-report.html"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(page("Comparison report – InstaFlow", "".join(body)), encoding="utf-8")
+    return target
+
+
+def write_placeholder(folder, tool, test_folder):
+    """report.html of a tool without results - only written if no real report exists there."""
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / "report.html"
+    if target.exists() and PLACEHOLDER_MARK not in target.read_text(encoding="utf-8", errors="replace")[:500]:
+        return                                          # a real report: never touched
+    body = (f"{PLACEHOLDER_MARK}<h1>Test history – InstaFlow ({esc(tool)})</h1><p>No test results yet: there are no "
+            f"{esc(tool)} tests for InstaFlow (folder <span class='mono'>tests/01_testware/{esc(test_folder)}</span> is empty).</p>"
+            f"<p>As soon as {esc(tool)} tests write run folders into <span class='mono'>runs/</span> (with a *_summary.json), "
+            f"their history appears here and they are compared in "
+            f"<a href='../06_report-comparison/comparison-report.html'>the comparison report</a>.</p>")
+    target.write_text(page(f"Test history – {tool}", body), encoding="utf-8")
+
+
+def import_old_results(tool_folder=REPORT):
+    """Results of earlier versions (files directly in 01_report-pytest) are MOVED - not deleted - into run
+    folders, so they become part of the history: runs/<date_time of the result>_<scenario>_imported/."""
+    moved = []
+    for xml in sorted(tool_folder.glob("python-desktop_*.xml")):
+        match = RUN_ID.search(xml.stem)
+        if not match:
+            continue
+        scenario = match["scenario"]
+        stamp = datetime.fromtimestamp(xml.stat().st_mtime).strftime("%Y-%m-%d_%H-%M-%S")
+        target = tool_folder / "runs" / f"{stamp}_{scenario}"
+        while target.exists():
+            target = target.with_name(target.name + "_imported")
+        target.mkdir(parents=True)
+        for name in (xml.name, f"environment_{scenario}.json", f"coverage_{scenario}.json", f"coverage_{scenario}",
+                     f"console_{scenario}.txt", f".coverage_{scenario}"):
+            source = tool_folder / name
+            if source.exists():
+                source.rename(target / f"{stamp}_{name}")
+        moved.append(target)
+    if moved:
+        for name in ("environment.json", "app-under-test.txt", "report.html"):
+            source = tool_folder / name
+            if source.exists():
+                # the old report page is kept as it was (the history page takes its place)
+                new_name = "old-report-version.html" if name == "report.html" else name
+                source.rename(moved[-1] / f"{run_prefix(moved[-1])}_{new_name}")
+    return moved
+
+
+def update_all():
+    import_old_results(REPORT)
+    for folder in sorted((REPORT / "runs").glob("*")) if (REPORT / "runs").is_dir() else []:
+        reports = list(folder.glob("*report.html"))
+        if folder.is_dir() and not reports and list(folder.glob("*python-desktop_*.xml")):
+            build_report(folder, folder / f"{run_prefix(folder)}_report.html", history_link="../../report.html")
+    history = build_history(REPORT)
+    comparison = build_comparison()
+    return history, comparison
+
+
 if __name__ == "__main__":
-    print(f"Report: {build_report()}")
+    history, comparison = update_all()
+    print(f"History: {history}\nComparison: {comparison}")

@@ -81,9 +81,20 @@ class BaseDriver:
 
     # ---- test data ---------------------------------------------------------------------------
     def create_test_data(self, target, value=""):
-        self.data.copy_into(target, self.sandbox)
+        """target = data set, value = folder name in the sandbox (default: the data set name)."""
+        self.data.copy_into(target, self.sandbox, value)
         self.manifest = snapshot(self.sandbox)
-        self.note(f"{sum(1 for k in self.manifest if k.startswith(target + '/'))} files in {target}/")
+        folder = value or target
+        self.note(f"{sum(1 for k in self.manifest if k.startswith(folder + '/'))} files in {folder}/")
+
+    def write_file(self, target, value=""):
+        """Create a file in the sandbox. value = text, or 'hex:ff fe 00 …' for raw bytes."""
+        path = self.path(target)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        data = bytes.fromhex(value[4:]) if value.startswith("hex:") else value.encode("utf-8")
+        path.write_bytes(data)
+        self.manifest = snapshot(self.sandbox)
+        self.note(f"{len(data)} bytes written")
 
     def create_folder(self, target, value=""):
         self.path(target).mkdir(parents=True, exist_ok=True)
